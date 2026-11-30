@@ -1,7 +1,10 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from database import Session
+from database import get_db
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
 from models.account import AccountType
 from shared.currency import Currency
 
@@ -13,9 +16,6 @@ router = APIRouter(
     prefix="/accounts",
     tags=["accounts"]
 )
-
-session = Session()
-
 
 class AccountCreate(BaseModel):
     user_id: int
@@ -39,11 +39,11 @@ class MessageResponse(BaseModel):
 
 
 @router.post("/", response_model=AccountResponse)
-def create_account(data: AccountCreate):
+def create_account(data: AccountCreate, db: Session = Depends(get_db)):
 
     try:
         account = serv_acc.create_account(
-            session=session,
+            session=db,
             user_id=data.user_id,
             name=data.name,
             acc_type=data.acc_type,
@@ -63,12 +63,13 @@ def create_account(data: AccountCreate):
         "owner_id": account.owner_id
     }
 
+	        
 @router.get("/user/{user_id}", response_model=list[AccountResponse])
-def get_user_accounts(user_id: int):
+def get_user_accounts(user_id: int, db: Session = Depends(get_db)):
 
     try:
         accounts = serv_usr.get_accounts(
-            session,
+            db,
             user_id
         )
     except ValueError as e:
@@ -91,11 +92,12 @@ def get_user_accounts(user_id: int):
 @router.get("/{account_id}", response_model=AccountResponse)
 def get_account(
     account_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         account = serv_usr.get_account(
-            session,
+            db,
             account_id,
             user_id
         )
@@ -116,17 +118,18 @@ def get_account(
 @router.get("/{account_id}/value")
 def get_account_value(
     account_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_usr.get_account(
-            session,
+            db,
             account_id,
             user_id
         )
 
         value = serv_acc.get_account_value(
-            session,
+            db,
             account_id
         )
     except ValueError as e:
@@ -144,11 +147,12 @@ def get_account_value(
 def update_account(
     account_id: int,
     data: AccountUpdate,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         account = serv_acc.update_account(
-            session,
+            db,
             account_id,
             user_id,
             data.name,
@@ -172,11 +176,12 @@ def update_account(
 def delete_account(
     account_id: int,
     user_id: int,
-    delete_related_transactions: bool = False
+    delete_related_transactions: bool = False,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_acc.delete_account(
-            session,
+            db,
             account_id,
             user_id,
             delete_related_transactions

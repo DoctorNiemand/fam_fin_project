@@ -3,7 +3,10 @@ from pydantic import BaseModel
 from datetime import datetime
 from sqlalchemy import select
 
-from database import Session
+from database import get_db
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
 from models.workspace import Workspace
 from models.workspace_member import WorkspaceMember, Permission
 from models.user import User
@@ -19,13 +22,10 @@ router = APIRouter(
     tags=["workspaces"]
 )
 
-session = Session()
-
 
 class MemberCreate(BaseModel):
     user_id: int
     permission: Permission
-
 
 class WorkspaceMemberResponse(BaseModel):
     id: int
@@ -33,27 +33,19 @@ class WorkspaceMemberResponse(BaseModel):
     name: str
     permission: str
     active: bool
-
-
 class WorkspaceResponse(BaseModel):
     id: int
     name: str
     description: str
-
-
 class WorkspaceUpdate(BaseModel):
     name: str
     description: str
-
-
 class WorkspaceCreate(BaseModel):
     name: str
     description: str
 
-
 class MessageResponse(BaseModel):
     message: str
-
 
 class DebtResponse(BaseModel):
     user_id: int
@@ -61,7 +53,6 @@ class DebtResponse(BaseModel):
     usd: float
     eur: float
     rub: float
-
 
 class TransactionResponse(BaseModel):
     id: int
@@ -76,7 +67,6 @@ class TransactionResponse(BaseModel):
     source_member_name: str
     beneficiary_member_name: str
 
-
 class SettlementItemResponse(BaseModel):
     id: int
     debtor_wsm_id: int
@@ -87,8 +77,6 @@ class SettlementItemResponse(BaseModel):
     currency: str
     compensated: bool
     transaction_id: int | None
-
-
 class SettlementResponse(BaseModel):
     id: int
     workspace_id: int
@@ -117,15 +105,15 @@ def settlement_to_response(settlement: Settlement):
         ]
     }
 
-
 @router.get("/{workspace_id}/transactions", response_model=list[TransactionResponse])
 def get_workspace_transactions(
     workspace_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_usr.require_workspace_member(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -137,7 +125,7 @@ def get_workspace_transactions(
 
     try:
         transactions = serv_ws.get_transactions(
-            session,
+            db,
             workspace_id
         )
     except ValueError as e:
@@ -163,15 +151,15 @@ def get_workspace_transactions(
         for transaction in transactions
     ]
 
-
 @router.get("/{workspace_id}/members", response_model=list[WorkspaceMemberResponse])
 def get_workspace_members(
         workspace_id: int,
-        user_id: int
+        user_id: int, 
+        db: Session = Depends(get_db)
 ):
     try:
         workspace = serv_ws.get_workspace(
-            session,
+            db,
             workspace_id
         )
     except ValueError as e:
@@ -182,7 +170,7 @@ def get_workspace_members(
 
     try:
         serv_usr.require_workspace_member(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -204,11 +192,12 @@ def get_workspace_members(
 def compensate_settlement_item(
     workspace_id: int,
     settlement_item_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_ws.compensate_settlement_item(
-            session,
+            db,
             settlement_item_id,
             workspace_id,
             user_id
@@ -225,11 +214,12 @@ def compensate_settlement_item(
 def get_simplified_workspace_debts(
     workspace_id: int,
     user_id: int,
-    recalculate: bool = False
+    recalculate: bool = False,
+    db: Session = Depends(get_db)
 ):
     try:
         settlement = serv_ws.get_latest_settlement_snapshot(
-            session,
+            db,
             workspace_id,
             user_id,
             recalculate
@@ -245,15 +235,15 @@ def get_simplified_workspace_debts(
 
     return settlement_to_response(settlement)
 
-
 @router.get("/{workspace_id}/debts", response_model=list[DebtResponse])
 def get_workspace_debts(
     workspace_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_usr.require_workspace_member(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -265,7 +255,7 @@ def get_workspace_debts(
 
     try:
         debts = serv_ws.get_debts(
-            session,
+            db,
             workspace_id
         )
     except ValueError as e:
@@ -289,12 +279,11 @@ def get_workspace_debts(
         ) in debts
     ]
 
-
 @router.get("/{workspace_id}", response_model=WorkspaceResponse)
-def get_workspace(workspace_id: int, user_id: int):
+def get_workspace(workspace_id: int, user_id: int, db: Session = Depends(get_db)):
     try:
         workspace = serv_ws.get_workspace(
-            session,
+            db,
             workspace_id
         )
     except ValueError as e:
@@ -304,7 +293,7 @@ def get_workspace(workspace_id: int, user_id: int):
         )
     try:
         serv_usr.require_workspace_member(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -320,16 +309,15 @@ def get_workspace(workspace_id: int, user_id: int):
         "description": workspace.description
     }
 
-
-
 @router.post("/", response_model=WorkspaceResponse)
 def create_workspace(
         workspace_data: WorkspaceCreate,
-        user_id: int
+        user_id: int,
+        db: Session = Depends(get_db)
 ):
     try:
         workspace = serv_ws.create_workspace(
-            session,
+            db,
             workspace_data.name,
             workspace_data.description,
             user_id
@@ -346,16 +334,16 @@ def create_workspace(
         "description": workspace.description
     }
 
-
 @router.post("/{workspace_id}/members", response_model=WorkspaceMemberResponse)
 def add_workspace_member(
         workspace_id: int,
         member_data: MemberCreate,
-        user_id: int
+        user_id: int,
+        db: Session = Depends(get_db)
 ):
     try:
         member = serv_wsm.add_ws_member(
-            session,
+            db,
             workspace_id,
             member_data.user_id,
             member_data.permission,
@@ -375,16 +363,16 @@ def add_workspace_member(
         "active": member.active
     }
 
-
 @router.patch("/{workspace_id}", response_model=WorkspaceResponse)
 def update_workspace(
     workspace_id: int,
     workspace_data: WorkspaceUpdate,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         workspace = serv_ws.update_workspace(
-            session,
+            db,
             workspace_id,
             user_id,
             workspace_data.name,
@@ -402,17 +390,17 @@ def update_workspace(
         "description": workspace.description
     }
 
-
 @router.patch("/{workspace_id}/members/{member_user_id}", response_model=WorkspaceMemberResponse)
 def update_workspace_member(
         workspace_id: int,
         member_user_id: int,
         member_data: MemberCreate,
-        user_id: int
+        user_id: int,
+        db: Session = Depends(get_db)
 ):
     try:
         member = serv_wsm.update_ws_member(
-            session,
+            db,
             workspace_id,
             member_user_id,
             user_id,
@@ -432,16 +420,16 @@ def update_workspace_member(
         "active": member.active
     }
 
-
 @router.delete("/{workspace_id}/members/{member_user_id}", response_model=MessageResponse)
 def remove_workspace_member(
         workspace_id: int,
         member_user_id: int,
-        user_id: int
+        user_id: int,
+        db: Session = Depends(get_db)
 ):
     try:
         serv_wsm.delete_ws_member(
-            session,
+            db,
             workspace_id,
             member_user_id,
             user_id
@@ -454,15 +442,15 @@ def remove_workspace_member(
 
     return {"message": "Member removed"}
 
-
 @router.delete("/{workspace_id}", response_model=MessageResponse)
 def delete_workspace(
     workspace_id: int,
-    user_id: int
+    user_id: int,
+    db: Session = Depends(get_db)
 ):
     try:
         serv_ws.delete_workspace(
-            session,
+            db,
             workspace_id,
             user_id
         )

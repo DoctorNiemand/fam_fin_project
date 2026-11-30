@@ -1,7 +1,11 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from database import Session
+
+from database import get_db
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
 from models.user import User, Role
 import services.db_services as serv_db
 import services.user_services as serv_usr
@@ -11,9 +15,6 @@ router = APIRouter(
     prefix="/users",
     tags=["users"]
 )
-
-session = Session()
-
 
 class UserCreate(BaseModel):
     name: str
@@ -40,8 +41,8 @@ class PairDebtResponse(BaseModel):
 
 
 @router.get("/")
-def get_users():
-    users = serv_db.get_users(session)
+def get_users(db: Session = Depends(get_db)):
+    users = serv_db.get_users(db)
 
     return [
         {
@@ -54,11 +55,11 @@ def get_users():
     ]
 
 @router.get("/{user_id}")
-def get_user(user_id: int):
+def get_user(user_id: int, db: Session = Depends(get_db)):
 
     try:
         user = serv_usr.get_user(
-            session,
+            db,
             user_id
         )
     except ValueError as e:
@@ -75,10 +76,10 @@ def get_user(user_id: int):
     }
 
 @router.get("/{user_id}/debts", response_model=DebtResponse)
-def get_user_debt(user_id: int):
+def get_user_debt(user_id: int, db: Session = Depends(get_db)):
     try:
         debt_usd, debt_eur, debt_rub = serv_usr.get_cumulative_debt(
-            session,
+            db,
             user_id
         )
     except ValueError as e:
@@ -94,10 +95,10 @@ def get_user_debt(user_id: int):
     }
 
 @router.get("/{user_id}/workspace_pair_debts", response_model=list[PairDebtResponse])
-def get_workspace_pair_debts(workspace_id: int, user_id: int):
+def get_workspace_pair_debts(workspace_id: int, user_id: int, db: Session = Depends(get_db)):
     try:
         serv_usr.require_workspace_member(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -109,7 +110,7 @@ def get_workspace_pair_debts(workspace_id: int, user_id: int):
 
     try:
         debts = serv_usr.get_workspace_pair_debts(
-            session,
+            db,
             user_id,
             workspace_id
         )
@@ -136,10 +137,10 @@ def get_workspace_pair_debts(workspace_id: int, user_id: int):
     ]
 
 @router.get("/{user_id}/cumulative_pair_debts", response_model=list[PairDebtResponse])
-def get_cumulative_pair_debts(user_id: int):
+def get_cumulative_pair_debts(user_id: int, db: Session = Depends(get_db)):
     try:
         debts = serv_usr.get_all_cumulative_pair_debts(
-            session,
+            db,
             user_id
         )
     except ValueError as e:
@@ -165,11 +166,11 @@ def get_cumulative_pair_debts(user_id: int):
 
 
 @router.get("/{user_id}/workspaces")
-def get_user_workspaces(user_id: int):
+def get_user_workspaces(user_id: int, db: Session = Depends(get_db)):
 
     try:
         workspaces = serv_usr.get_workspaces(
-            session,
+            db,
             user_id
         )
     except ValueError as e:
@@ -188,7 +189,7 @@ def get_user_workspaces(user_id: int):
     ]
 
 @router.post("/")
-def create_user(user_data: UserCreate):
+def create_user(user_data: UserCreate, db: Session = Depends(get_db)):
 
     user = User(
         name=user_data.name,
@@ -197,9 +198,9 @@ def create_user(user_data: UserCreate):
         role=user_data.role
     )
 
-    session.add(user)
-    session.commit()
-    session.refresh(user)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
 
     return {
         "id": user.id,
@@ -210,10 +211,10 @@ def create_user(user_data: UserCreate):
 
 
 @router.post("/login")
-def login(data: LoginRequest):
+def login(data: LoginRequest, db: Session = Depends(get_db)):
 
     user = serv_db.user_login(
-        session,
+        db,
         data.login,
         data.password
     )

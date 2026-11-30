@@ -98,55 +98,56 @@
                         <strong id="account-details-owner">—</strong>
                     </div>
                 </div>
+                <div id="account-transactions-panel">
+                    <section class="transaction-controls">
 
-                <section class="transaction-controls">
+                        <div class="transaction-search">
+                            <input type="text" id="transaction-search" placeholder="Search transactions...">
+                        </div>
 
-                    <div class="transaction-search">
-                        <input type="text" id="transaction-search" placeholder="Search transactions...">
-                    </div>
+                        <label class="deleted-toggle">
+                            <input type="checkbox">
+                            <span>Show deleted</span>
+                        </label>
 
-                    <label class="deleted-toggle">
-                        <input type="checkbox">
-                        <span>Show deleted</span>
-                    </label>
+                    </section>
 
-                </section>
+                    <div class="transactions-table" id="account-transactions">
+                        <div class="transaction-table-header">
 
-                <div class="transactions-table" id="account-transactions">
-                    <div class="transaction-table-header">
+                            <button class="sort-button" data-column="created_at">
+                                Date
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="created_at">
-                            Date
-                            <span>↓</span>
-                        </button>
+                            <button class="sort-button" data-column="description">
+                                Description
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="description">
-                            Description
-                            <span>↓</span>
-                        </button>
+                            <button class="sort-button" data-column="workspace">
+                                Workspace
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="workspace">
-                            Workspace
-                            <span>↓</span>
-                        </button>
+                            <button class="sort-button" data-column="type">
+                                Type
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="type">
-                            Type
-                            <span>↓</span>
-                        </button>
+                            <button class="sort-button" data-column="paid_by">
+                                Paid by
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="paid_by">
-                            Paid by
-                            <span>↓</span>
-                        </button>
+                            <button class="sort-button" data-column="amount">
+                                Amount
+                                <span>↓</span>
+                            </button>
 
-                        <button class="sort-button" data-column="amount">
-                            Amount
-                            <span>↓</span>
-                        </button>
+                            <span></span>
 
-                        <span></span>
-
+                        </div>
                     </div>
                 </div>
 

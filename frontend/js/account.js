@@ -191,7 +191,7 @@ function setupAccountTabs() {
         document.getElementById("account-details-tab");
 
     const transactionsPanel =
-        document.getElementById("account-transactions");
+        document.getElementById("account-transactions-panel");
 
     const detailsPanel =
         document.getElementById("account-details-panel");

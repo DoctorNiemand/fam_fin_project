@@ -498,7 +498,10 @@ function setupWorkspaceNavigation() {
     if (transactionsSidebarLink) {
         transactionsSidebarLink.href = "transactions.html";
 
-        if (currentPage === "transactions.html") {
+        if (
+            currentPage === "transactions.html" &&
+            !getWorkspaceId()
+        ) {
             transactionsSidebarLink.classList.add("active");
         }
     }
