@@ -1,6 +1,7 @@
 from sqlalchemy import create_engine
 from models.base import Base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, Session as SQLAlchemySession
+
 
 from models.user import User
 from models.account import Account
@@ -16,3 +17,11 @@ engine = create_engine(
 )
 Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine)
+
+
+def get_db():
+    db = Session()
+    try:
+        yield db
+    finally:
+        db.close()

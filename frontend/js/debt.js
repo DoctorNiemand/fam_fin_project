@@ -625,15 +625,24 @@ async function loadLatestSettlementSnapshot() {
                         ${item.amount.toFixed(2)} ${item.currency}
                     </span>
 
-                    ${item.transaction_id
-                    ? `<span class="settlement-compensated">Compensated</span>`
-                    : `<button
-                        class="compensate-button"
-                        data-settlement-item-id="${item.id}"
-                    >
-                        Compensate
-                    </button>`
-                }
+                    ${
+                        item.compensated
+                            ? `
+                                <button type="button" disabled>
+                                    Compensate
+                                </button>
+                                <span class="settlement-compensated">Compensated!</span>
+                            `
+                            : `
+                                <button
+                                    class="compensate-button"
+                                    data-settlement-item-id="${item.id}"
+                                    type="button"
+                                >
+                                    Compensate
+                                </button>
+                            `
+                    }
                 </div>
             `;
 

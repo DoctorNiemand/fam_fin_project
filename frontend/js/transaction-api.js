@@ -47,17 +47,12 @@ async function fetchTransactions(context, includeDeleted = false) {
     return await response.json();
 }
 
+
 async function deleteTransaction(transactionId) {
     const response = await fetch(
-        `${API_BASE_URL}/transactions/${transactionId}`,
+        `${API_BASE_URL}/transactions/${transactionId}?user_id=${CURRENT_USER_ID}`,
         {
-            method: "DELETE",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                user_id: CURRENT_USER_ID
-            })
+            method: "DELETE"
         }
     );
 

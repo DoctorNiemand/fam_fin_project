@@ -2,7 +2,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from datetime import datetime
 
-from database import Session
+from database import get_db
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
 from models.transaction import Transaction, Currency, TransactionType
 from models.user import User
 
@@ -17,7 +20,6 @@ router = APIRouter(
 	tags=["transactions"]
 )
 
-session = Session()
 
 
 class ExpenseCreate(BaseModel):
@@ -137,11 +139,12 @@ class MessageResponse(BaseModel):
 @router.get("/user/{user_id}", response_model=list[TransactionResponse])
 def get_user_transactions(
 	user_id: int,
-	include_deleted: bool = False
+	include_deleted: bool = False,
+	db: Session = Depends(get_db)
 ):
 	try:
 		transactions = serv_usr.get_transactions(
-			session,
+			db,
 			user_id,
 			include_deleted
 		)
@@ -159,16 +162,17 @@ def get_user_transactions(
 @router.get("/{transaction_id}", response_model=TransactionResponse)
 def get_transaction(
 	transaction_id: int,
-	user_id: int
+	user_id: int,
+	db: Session = Depends(get_db)
 ):
 	try:
 		transaction = serv_tr.get_transaction(
-			session,
+			db,
 			transaction_id
 		)
 
 		serv_usr.require_workspace_member(
-			session,
+			db,
 			user_id,
 			transaction.workspace_id
 		)
@@ -185,11 +189,12 @@ def get_transaction(
 def get_workspace_transactions(
 	workspace_id: int,
 	user_id: int,
-	include_deleted: bool = False
+	include_deleted: bool = False,
+	db: Session = Depends(get_db)
 ):
 	try:
 		serv_usr.require_workspace_member(
-			session,
+			db,
 			user_id,
 			workspace_id
 		)
@@ -201,7 +206,7 @@ def get_workspace_transactions(
 
 	try:
 		transactions = serv_ws.get_transactions(
-			session,
+			db,
 			workspace_id,
 			include_deleted
 		)
@@ -220,16 +225,17 @@ def get_workspace_transactions(
 def get_account_transactions(
 	account_id: int,
 	user_id: int,
-	include_deleted: bool = False
+	include_deleted: bool = False,
+	db: Session = Depends(get_db)
 ):
 	try:
 		account = serv_acc.get_account(
-			session,
+			db,
 			account_id
 		)
 
 		transactions = serv_acc.get_transactions(
-			session,
+			db,
 			account_id,
 			include_deleted
 		)
@@ -254,11 +260,12 @@ def get_account_transactions(
 @router.put("/{transaction_id}", response_model=TransactionResponse)
 def update_transaction(
 	transaction_id: int,
-	data: TransactionUpdate
+	data: TransactionUpdate,
+	db: Session = Depends(get_db)
 ):
 	try:
 		transaction = serv_tr.update_transaction(
-			session=session,
+			session=db,
 			transaction_id=transaction_id,
 			user_id=data.user_id,
 			amount=data.amount,
@@ -277,11 +284,11 @@ def update_transaction(
 
 
 @router.post("/shared", response_model=list[TransactionResponse])
-def create_shared_payment(data: SharedPaymentCreate):
+def create_shared_payment(data: SharedPaymentCreate, db: Session = Depends(get_db)):
 
 	try:
 		transactions = serv_tr.shared_payment(
-			session=session,
+			session=db,
 			workspace_id=data.workspace_id,
 			payer_id=data.payer_id,
 			value=data.value,
@@ -302,11 +309,11 @@ def create_shared_payment(data: SharedPaymentCreate):
 	]
 
 @router.post("/transfer", response_model=TransactionResponse)
-def create_direct_transfer(data: DirectTransferCreate):
+def create_direct_transfer(data: DirectTransferCreate, db: Session = Depends(get_db)):
 
 	try:
 		transaction = serv_tr.direct_transfer(
-			session=session,
+			session=db,
 			workspace_id=data.workspace_id,
 			payer_member_id=data.payer_member_id,
 			recipient_member_id=data.recipient_member_id,
@@ -325,11 +332,11 @@ def create_direct_transfer(data: DirectTransferCreate):
 	return transaction_to_response(transaction)
 
 @router.post("/expense", response_model=TransactionResponse)
-def create_expense(data: ExpenseCreate):
+def create_expense(data: ExpenseCreate, db: Session = Depends(get_db)):
 
 	try:
 		transaction = serv_tr.expense(
-			session=session,
+			session=db,
 			workspace_id=data.workspace_id,
 			value=data.value,
 			currency=data.currency,
@@ -350,11 +357,12 @@ def create_expense(data: ExpenseCreate):
 @router.delete("/{transaction_id}", response_model= MessageResponse)
 def delete_transaction(
 	transaction_id: int,
-	user_id: int
+	user_id: int,
+	db: Session = Depends(get_db)
 ):
 	try:
 		serv_tr.delete(
-			session=session,
+			session=db,
 			transaction_id=transaction_id,
 			user_id=user_id
 		)
@@ -369,11 +377,12 @@ def delete_transaction(
 @router.post("/{transaction_id}/restore", response_model= MessageResponse)
 def restore_transaction(
 	transaction_id: int,
-	data: TransactionRestore
+	data: TransactionRestore,
+	db: Session = Depends(get_db)
 ):
 	try:
 		serv_tr.restore(
-			session=session,
+			session=db,
 			transaction_id=transaction_id,
 			user_id=data.user_id
 		)
@@ -388,12 +397,13 @@ def restore_transaction(
 @router.delete("/operation/{operation_id}", response_model= MessageResponse)
 def delete_operation(
 	operation_id: int,
-	user_id: int
+	user_id: int,
+	db: Session = Depends(get_db)
 ):
 	try:
-		for trans in serv_tr.get_all_transactions_by_operation_id(session, operation_id):
+		for trans in serv_tr.get_all_transactions_by_operation_id(db, operation_id):
 			serv_tr.delete(
-				session=session,
+				session=db,
 				transaction_id=trans.id,
 				user_id=user_id
 			)
@@ -408,12 +418,13 @@ def delete_operation(
 @router.post("/operation/{operation_id}/restore", response_model= MessageResponse)
 def restore_operation(
 	operation_id: int,
-	user_id: int
+	user_id: int,
+	db: Session = Depends(get_db)
 ):
 	try:
-		for trans in serv_tr.get_all_transactions_by_operation_id(session, operation_id):
+		for trans in serv_tr.get_all_transactions_by_operation_id(db, operation_id):
 			serv_tr.restore(
-				session=session,
+				session=db,
 				transaction_id=trans.id,
 				user_id=user_id
 			)
@@ -431,10 +442,11 @@ def compensate_debt(
     user_id: int,
     other_member_id: int,
     amount: float,
-    currency: Currency
+    currency: Currency,
+    db: Session = Depends(get_db)
 ):
 	try:
-		usr_member = serv_usr.require_workspace_member(session, user_id, workspace_id)
+		usr_member = serv_usr.require_workspace_member(db, user_id, workspace_id)
 		if amount < 0:
 			benef = usr_member.id
 			source = other_member_id
@@ -451,10 +463,10 @@ def compensate_debt(
 			workspace_id=workspace_id,
 			created_at=datetime.now()
 			)
-		session.add(comp_trans)
-		session.flush()
+		db.add(comp_trans)
+		db.flush()
 		comp_trans.operation_id = comp_trans.id
-		session.commit()
+		db.commit()
 	except ValueError as e:
 		raise HTTPException(
 			status_code=400,

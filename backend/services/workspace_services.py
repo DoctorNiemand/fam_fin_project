@@ -45,6 +45,7 @@ def get_latest_settlement_snapshot(session: Session, workspace_id: int, user_id:
 							creditor_wsm_id=creditor_id,
 							amount=amount,
 							currency=currency,
+							compensated=False,
 							transaction_id=None
 						)
 
@@ -156,7 +157,7 @@ def compensate_settlement_item(session: Session, settlement_item_id: int, worksp
 	settlement_item = get_settlement_item(session, settlement_item_id)
 	if settlement_item.settlement.workspace_id != workspace_id:
 		raise ValueError("Settlement item does not belong to this workspace.")
-	if settlement_item.transaction_id is not None:
+	if settlement_item.compensated is True:
 		raise ValueError("Settlement item has already been compensated.")
 	try:
 		if (settlement_item.creditor_wsm == user_wsm or settlement_item.debtor_wsm == user_wsm or user_wsm.permission == Permission.ADMIN):
@@ -172,6 +173,7 @@ def compensate_settlement_item(session: Session, settlement_item_id: int, worksp
 				source_acc=None,
 				created_at=datetime.now()
 			)
+			settlement_item.compensated = True
 			session.add(compensating_transaction)
 			session.flush()
 			settlement_item.transaction_id = compensating_transaction.id
@@ -187,7 +189,6 @@ def get_settlement_item(session: Session, settlement_item_id: int) -> Settlement
 	if settlement_item is None:
 		raise ValueError("Settlement Item not found.")
 	return settlement_item
-
 
 def get_transactions(
 		session: Session,

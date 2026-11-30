@@ -85,6 +85,7 @@ class SettlementItemResponse(BaseModel):
     creditor_name: str
     amount: float
     currency: str
+    compensated: bool
     transaction_id: int | None
 
 
@@ -109,7 +110,8 @@ def settlement_to_response(settlement: Settlement):
                 "creditor_name": item.creditor_wsm.user.name,
                 "amount": float(item.amount),
                 "currency": item.currency.value,
-                "transaction_id": item.transaction_id
+                "transaction_id": item.transaction_id,
+                "compensated": item.compensated
             }
             for item in settlement.items
         ]

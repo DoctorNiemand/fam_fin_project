@@ -45,13 +45,14 @@ class SettlementItem(Base):
 		ForeignKey("transactions.id"),
 		nullable=True
 	)
+	compensated: Mapped[bool] = mapped_column(default=False, nullable=False)
 
 	settlement = relationship("Settlement", back_populates="items")
+
 	debtor_wsm = relationship(
 		"WorkspaceMember",
 		foreign_keys=[debtor_wsm_id]
 	)
-
 	creditor_wsm = relationship(
 		"WorkspaceMember",
 		foreign_keys=[creditor_wsm_id]
