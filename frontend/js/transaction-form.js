@@ -210,6 +210,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const cancelNewTransactionButton =
         document.getElementById("cancel-new-transaction-button");
 
+    const closeNewTransactionButton =
+        document.getElementById("close-new-transaction-button");
+
+    const transactionFormError =
+        document.getElementById("transaction-form-error");
+
     const transactionType =
         document.getElementById("new-transaction-type");
 
@@ -245,20 +251,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    newTransactionButton.addEventListener("click", () => {
-        newTransactionForm.style.display = "block";
+    function openTransactionDialog() {
+        if (!newTransactionForm.open) {
+            newTransactionForm.showModal();
+        }
+        if (transactionFormError) {
+            transactionFormError.hidden = true;
+            transactionFormError.textContent = "";
+        }
         transactionType.dispatchEvent(new Event("change"));
-    });
-    
-    const newTransactionFromSidebar =
-        params.get("new_transaction") === "true";
-
-    if (newTransactionFromSidebar) {
-        newTransactionButton.click();
     }
 
-    cancelNewTransactionButton.addEventListener("click", () => {
-        newTransactionForm.style.display = "none";
+    function closeTransactionDialog() {
+        if (newTransactionForm.open) {
+            newTransactionForm.close();
+        }
+    }
+
+    newTransactionButton.addEventListener("click", openTransactionDialog);
+    cancelNewTransactionButton.addEventListener("click", closeTransactionDialog);
+    closeNewTransactionButton?.addEventListener("click", closeTransactionDialog);
+
+    // Clicking the dimmed backdrop closes the dialog; clicks inside do not.
+    newTransactionForm.addEventListener("click", event => {
+        if (event.target === newTransactionForm) {
+            closeTransactionDialog();
+        }
     });
 
     workspaceSelect.addEventListener("change", () => {
@@ -608,6 +626,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (createTransactionButton) {
         createTransactionButton.addEventListener("click", async () => {
+            const showFormError = message => {
+                if (transactionFormError) {
+                    transactionFormError.textContent = message;
+                    transactionFormError.hidden = false;
+                } else {
+                    alert(message);
+                }
+            };
+
+            if (transactionFormError) {
+                transactionFormError.hidden = true;
+                transactionFormError.textContent = "";
+            }
+
             const workspaceId = Number(
                 workspaceSelect.value
             );
@@ -631,12 +663,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 )?.value || null;
 
             if (!workspaceId) {
-                alert("Please select a workspace.");
+                showFormError("Please select a workspace.");
                 return;
             }
 
             if (!amount || amount <= 0) {
-                alert("Please enter a valid amount.");
+                showFormError("Please enter a valid amount.");
                 return;
             }
 
@@ -656,7 +688,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     )?.value || null;
 
                 if (!payerMemberId) {
-                    alert("Please select a payer.");
+                    showFormError("Please select a payer.");
                     return;
                 }
 
@@ -698,12 +730,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     )?.value || null;
 
                 if (!payerMemberId) {
-                    alert("Please select a payer.");
+                    showFormError("Please select a payer.");
                     return;
                 }
 
                 if (!recipientMemberId) {
-                    alert("Please select a recipient.");
+                    showFormError("Please select a recipient.");
                     return;
                 }
 
@@ -743,12 +775,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 if (!payerMemberId) {
-                    alert("Please select a payer.");
+                    showFormError("Please select a payer.");
                     return;
                 }
 
                 if (recipients.length === 0) {
-                    alert("Please select at least one recipient.");
+                    showFormError("Please select at least one recipient.");
                     return;
                 }
                 const shareInputs =
@@ -761,12 +793,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 ).map(input => Number(input.value));
 
                 if (shares.length !== recipients.length) {
-                    alert("Please provide a share for every recipient.");
+                    showFormError("Please provide a share for every recipient.");
                     return;
                 }
 
                 if (shares.some(share => !Number.isFinite(share) || share <= 0)) {
-                    alert("Every share must be greater than zero.");
+                    showFormError("Every share must be greater than zero.");
                     return;
                 }
 
@@ -776,7 +808,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 if (Math.abs(shareSum - 1) > 0.001) {
-                    alert("Recipient shares must add up to 100%.");
+                    showFormError("Recipient shares must add up to 100%.");
                     return;
                 }
 
@@ -796,14 +828,14 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 await createTransaction(type, body);
 
-                newTransactionForm.style.display = "none";
+                closeTransactionDialog();
 
                 await initializeTransactionPage();
 
             } catch (error) {
                 console.error(error);
 
-                alert(
+                showFormError(
                     error.message ||
                     "Failed to create transaction."
                 );

@@ -29,6 +29,7 @@ class AccountResponse(BaseModel):
     acc_type: str
     currency: str
     owner_id: int
+    active: bool
 
 class AccountUpdate(BaseModel):
     name: str
@@ -60,7 +61,8 @@ def create_account(data: AccountCreate, db: Session = Depends(get_db)):
         "name": account.name,
         "acc_type": account.acc_type.value,
         "currency": account.currency.value,
-        "owner_id": account.owner_id
+        "owner_id": account.owner_id,
+        "active": account.active
     }
 
 	        
@@ -84,7 +86,8 @@ def get_user_accounts(user_id: int, db: Session = Depends(get_db)):
             "name": account.name,
             "acc_type": account.acc_type.value,
             "currency": account.currency.value,
-            "owner_id": account.owner_id
+            "owner_id": account.owner_id,
+            "active": account.active
         }
         for account in accounts
     ]
@@ -112,7 +115,8 @@ def get_account(
         "name": account.name,
         "acc_type": account.acc_type.value,
         "currency": account.currency.value,
-        "owner_id": account.owner_id
+        "owner_id": account.owner_id,
+        "active": account.active
     }
 
 @router.get("/{account_id}/value")
@@ -169,7 +173,8 @@ def update_account(
         "name": account.name,
         "acc_type": account.acc_type.value,
         "currency": account.currency.value,
-        "owner_id": account.owner_id
+        "owner_id": account.owner_id,
+        "active": account.active
     }
 
 @router.delete("/{account_id}",response_model=MessageResponse)

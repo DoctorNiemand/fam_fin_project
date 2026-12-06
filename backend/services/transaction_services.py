@@ -165,6 +165,8 @@ def direct_transfer(
 	session.add(transaction)
 	session.flush()
 	transaction.operation_id = transaction.id
+	if not description:
+		transaction.description = f"transaction_{transaction.id}"
 	session.commit()
 
 	return transaction

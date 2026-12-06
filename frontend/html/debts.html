@@ -43,7 +43,7 @@
                 <div class="debts-overview-grid">
 
                     <div class="debts-by-person">
-                        <h2>Debts by person</h2>
+                        <h3>By person</h3>
 
                         <div id="personal-debts">
                             <div class="empty-state">
@@ -53,7 +53,7 @@
                     </div>
 
                     <div class="debts-by-workspace">
-                        <h2>Debts by workspace</h2>
+                        <h3>By workspace</h3>
 
                         <div id="global-debts">
                             <p>Loading debts...</p>
@@ -63,23 +63,38 @@
                 </div>
             </section>
             <section class="dashboard-section workspace-debts-section" hidden>
-                <h2>Debts</h2>
+                <div class="workspace-debt-intro">
+                    <div>
+                        <!-- <p class="workspace-debt-eyebrow">WORKSPACE FINANCES</p> -->
+                        <h2>Member balances</h2>
+                        <p class="workspace-debt-description">
+                            See how each member's balance stands across the workspace currencies.
+                        </p>
+                    </div>
+                    <span class="workspace-debt-status">Live balances</span>
+                </div>
 
-                <div class="debts-list" id="workspace-debts">
-                    <p>Loading debts...</p>
+                <div class="workspace-debt-balance-grid" id="workspace-debts">
+                    <div class="debt-loading-state">Loading member balances...</div>
                 </div>
             </section>
-            <section class="dashboard-section">
-                <div class="section-header">
-                    <h2>Simplified debts</h2>
 
-                    <button class="button primary" id="recalculate-debts-button">
-                        Recalculate
+            <section class="dashboard-section workspace-settlements-section" id="workspace-settlements-section">
+                <div class="workspace-settlements-header">
+                    <div>
+                        <!-- <p class="workspace-debt-eyebrow">SETTLEMENT PLAN</p> -->
+                        <h2>SETTLEMENT PLAN</h2>
+                        <!-- <p class="workspace-debt-description">
+                            The simplified payments that would settle the current balances.
+                        </p> -->
+                    </div>
+                    <button class="button primary recalculate-debts-button" id="recalculate-debts-button" type="button">
+                        <span aria-hidden="true">↻</span> Recalculate debts
                     </button>
                 </div>
 
                 <div id="simplified-debts">
-                    <!-- Latest settlement snapshot will be rendered here -->
+                    <div class="debt-loading-state">Loading settlement plan...</div>
                 </div>
             </section>
 

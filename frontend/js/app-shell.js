@@ -411,7 +411,9 @@ function loadUserAccounts() {
 
                 accountList.innerHTML = "";
 
-                accounts.forEach(account => {
+                accounts
+                .filter(account => account.active)
+                .forEach(account => {
 
                     const link =
                         document.createElement("a");
@@ -613,133 +615,266 @@ function setupWorkspaceNavigation() {
 }
 
 
-function setupAddWorkspace() {
 
-    const link =
-        document.getElementById("add-workspace-link");
 
-    if (!link) {
-        return;
-    }
+function ensureConfirmationDialog() {
+    if (document.getElementById("confirmation-dialog")) return;
 
-    link.addEventListener("click", event => {
-        event.preventDefault();
+    document.body.insertAdjacentHTML("beforeend", `
+        <dialog class="modal-dialog confirmation-modal" id="confirmation-dialog" aria-labelledby="confirmation-title">
+            <div class="confirmation-content">
+                <div class="confirmation-icon" aria-hidden="true">!</div>
+                <div class="confirmation-copy">
+                    <p class="modal-eyebrow">PLEASE CONFIRM</p>
+                    <h2 id="confirmation-title">Are you sure?</h2>
+                    <p id="confirmation-message"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="button secondary" type="button" id="confirmation-cancel">Cancel</button>
+                <button class="button danger" type="button" id="confirmation-accept">Delete</button>
+            </div>
+        </dialog>
+    `);
+}
 
-        const name =
-            prompt("Workspace name:");
+function showConfirmationDialog({
+    title = "Are you sure?",
+    message = "This action cannot be undone.",
+    confirmText = "Delete",
+    cancelText = "Cancel"
+} = {}) {
+    ensureConfirmationDialog();
 
-        if (!name || !name.trim()) {
-            return;
-        }
+    const dialog = document.getElementById("confirmation-dialog");
+    const titleElement = document.getElementById("confirmation-title");
+    const messageElement = document.getElementById("confirmation-message");
+    const acceptButton = document.getElementById("confirmation-accept");
+    const cancelButton = document.getElementById("confirmation-cancel");
 
-        createWorkspace(name.trim());
+    titleElement.textContent = title;
+    messageElement.textContent = message;
+    acceptButton.textContent = confirmText;
+    cancelButton.textContent = cancelText;
+
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = result => {
+            if (settled) return;
+            settled = true;
+            dialog.close();
+            acceptButton.removeEventListener("click", onAccept);
+            cancelButton.removeEventListener("click", onCancel);
+            dialog.removeEventListener("cancel", onEscape);
+            resolve(result);
+        };
+        const onAccept = () => finish(true);
+        const onCancel = () => finish(false);
+        const onEscape = event => {
+            event.preventDefault();
+            finish(false);
+        };
+
+        acceptButton.addEventListener("click", onAccept);
+        cancelButton.addEventListener("click", onCancel);
+        dialog.addEventListener("cancel", onEscape);
+        dialog.showModal();
+        cancelButton.focus();
     });
 }
 
-async function createWorkspace(name) {
-    try {
-        const response = await fetch(
-            `${API_BASE_URL}/workspaces/?user_id=${CURRENT_USER_ID}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    name: name,
-                    description: ""
-                })
-            }
-        );
+function ensureCreationDialogs() {
+    if (document.getElementById("create-workspace-dialog")) return;
 
-        if (!response.ok) {
-            const error = await response.json().catch(() => null);
-            throw new Error(
-                error?.detail || `Failed to create workspace: ${response.status}`
-            );
+    document.body.insertAdjacentHTML("beforeend", `
+        <dialog class="modal-dialog compact-modal" id="create-workspace-dialog" aria-labelledby="create-workspace-title">
+            <form id="create-workspace-form">
+                <div class="modal-header">
+                    <div><p class="modal-eyebrow">WORKSPACES</p><h2 id="create-workspace-title">Create workspace</h2></div>
+                    <button class="modal-close-button" type="button" data-close-dialog aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body compact-modal-body">
+                    <div class="modal-field">
+                        <label for="workspace-create-name">Workspace name</label>
+                        <input id="workspace-create-name" name="name" type="text" maxlength="100" placeholder="e.g. Summer holiday" required>
+                    </div>
+                    <div class="modal-field">
+                        <label for="workspace-create-description">Description <span class="field-optional">(optional)</span></label>
+                        <input id="workspace-create-description" name="description" type="text" maxlength="255" placeholder="What is this workspace for?">
+                    </div>
+                    <p class="modal-form-error" id="workspace-create-error" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="button secondary" type="button" data-close-dialog>Cancel</button>
+                    <button class="button primary" type="submit">Create workspace</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="modal-dialog compact-modal" id="create-account-dialog" aria-labelledby="create-account-title">
+            <form id="create-account-form">
+                <div class="modal-header">
+                    <div><p class="modal-eyebrow">ACCOUNTS</p><h2 id="create-account-title">Add account</h2></div>
+                    <button class="modal-close-button" type="button" data-close-dialog aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body compact-modal-body">
+                    <div class="modal-field">
+                        <label for="account-create-name">Account name</label>
+                        <input id="account-create-name" name="name" type="text" maxlength="100" placeholder="e.g. Main bank account" required>
+                    </div>
+                    <div class="modal-field">
+                        <label for="account-create-type">Account type</label>
+                        <select id="account-create-type" name="acc_type" required>
+                            <option value="bank">Bank</option><option value="cash">Cash</option><option value="crypto">Crypto</option>
+                        </select>
+                    </div>
+                    <div class="modal-field">
+                        <label for="account-create-currency">Currency</label>
+                        <select id="account-create-currency" name="currency" required>
+                            <option value="EUR">EUR</option><option value="USD">USD</option><option value="RUB">RUB</option>
+                        </select>
+                    </div>
+                    <p class="modal-form-error" id="account-create-error" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="button secondary" type="button" data-close-dialog>Cancel</button>
+                    <button class="button primary" type="submit">Create account</button>
+                </div>
+            </form>
+        </dialog>
+    `);
+
+    document.querySelectorAll("[data-close-dialog]").forEach(button => {
+        button.addEventListener("click", () => button.closest("dialog")?.close());
+    });
+
+    document.querySelectorAll(".modal-dialog").forEach(dialog => {
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+}
+
+function openCreationDialog(dialogId) {
+    const dialog = document.getElementById(dialogId);
+    if (!dialog) return;
+
+    const form = dialog.querySelector("form");
+    const error = dialog.querySelector(".modal-form-error");
+    form?.reset();
+    if (error) {
+        error.textContent = "";
+        error.hidden = true;
+    }
+
+    dialog.showModal();
+    dialog.querySelector("input, select")?.focus();
+}
+
+function setCreationError(elementId, message) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    element.textContent = message;
+    element.hidden = false;
+}
+
+function getApiErrorMessage(payload, fallback) {
+    const detail = payload?.detail;
+    if (Array.isArray(detail)) return detail.map(item => item.msg).join("; ");
+    return detail || fallback;
+}
+
+function setupAddWorkspace() {
+    const link = document.getElementById("add-workspace-link");
+    const form = document.getElementById("create-workspace-form");
+
+    link?.addEventListener("click", event => {
+        event.preventDefault();
+        openCreationDialog("create-workspace-dialog");
+    });
+
+    form?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submitButton = form.querySelector('button[type="submit"]');
+        const errorId = "workspace-create-error";
+        const name = form.elements.name.value.trim();
+        const description = form.elements.description.value.trim();
+
+        if (!name) {
+            setCreationError(errorId, "Please enter a workspace name.");
+            return;
         }
 
-        await response.json();
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating...";
+        try {
+            const response = await fetch(`${API_BASE_URL}/workspaces/?user_id=${CURRENT_USER_ID}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, description })
+            });
+            const payload = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new Error(getApiErrorMessage(payload, `Failed to create workspace (${response.status}).`));
+            }
 
-        // Refresh the sidebar workspace list
-        userWorkspacesPromise = null;
-        await loadUserWorkspaces();
-
-    } catch (error) {
-        console.error(error);
-        alert(`Failed to create workspace: ${error.message}`);
-    }
+            document.getElementById("create-workspace-dialog").close();
+            userWorkspacesPromise = null;
+            await loadUserWorkspaces();
+        } catch (error) {
+            console.error(error);
+            setCreationError(errorId, error.message || "Something went wrong. Please try again.");
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Create workspace";
+        }
+    });
 }
 
 function setupAddAccount() {
     const link = document.getElementById("add-account-link");
+    const form = document.getElementById("create-account-form");
 
-    if (!link) {
-        return;
-    }
-
-    link.addEventListener("click", async event => {
+    link?.addEventListener("click", event => {
         event.preventDefault();
+        openCreationDialog("create-account-dialog");
+    });
 
-        const name = prompt("Account name:");
+    form?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submitButton = form.querySelector('button[type="submit"]');
+        const errorId = "account-create-error";
+        const name = form.elements.name.value.trim();
+        const accType = form.elements.acc_type.value;
+        const currency = form.elements.currency.value;
 
-        if (!name || !name.trim()) {
+        if (!name) {
+            setCreationError(errorId, "Please enter an account name.");
             return;
         }
 
-        const accType = prompt(
-            "Account type:\n\nbank\ncash\ncrypto"
-        );
-
-        if (!accType) {
-            return;
-        }
-
-        const currency = prompt(
-            "Currency:\n\neur\nusd\nrub"
-        );
-
-        if (!currency) {
-            return;
-        }
-
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating...";
         try {
-            const response = await fetch(
-                `${API_BASE_URL}/accounts/`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        user_id: CURRENT_USER_ID,
-                        name: name.trim(),
-                        acc_type: accType.toLowerCase(),
-                        currency: currency.toUpperCase()
-                    })
-                }
-            );
-
+            const response = await fetch(`${API_BASE_URL}/accounts/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: CURRENT_USER_ID, name, acc_type: accType, currency })
+            });
+            const payload = await response.json().catch(() => null);
             if (!response.ok) {
-                const error = await response.json().catch(() => null);
-                const detail = error?.detail;
-
-                throw new Error(
-                    Array.isArray(detail)
-                        ? detail.map(item => item.msg).join("\n")
-                        : detail || `Failed to create account: ${response.status}`
-                );
+                throw new Error(getApiErrorMessage(payload, `Failed to create account (${response.status}).`));
             }
 
-            await response.json();
-
-            // Refresh sidebar account list
+            document.getElementById("create-account-dialog").close();
             userAccountsPromise = null;
             await loadUserAccounts();
-
         } catch (error) {
             console.error(error);
-            alert(`Failed to create account: ${error.message}`);
+            setCreationError(errorId, error.message || "Something went wrong. Please try again.");
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Create account";
         }
     });
 }
@@ -750,6 +885,8 @@ document.addEventListener(
     async () => {
 
         createAppShell();
+        ensureCreationDialogs();
+        ensureConfirmationDialog();
 
         setupAddWorkspace();
         setupAddAccount();

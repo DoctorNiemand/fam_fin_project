@@ -77,117 +77,88 @@ async function loadUserPosition() {
 
 
 async function loadWorkspaceDebts() {
+    const container = document.getElementById("workspace-debts");
+    if (!container) return;
 
-    const container =
-        document.getElementById("workspace-debts");
-
-    if (!container) {
-        return;
-    }
-
-    const workspaceId =
-        getWorkspaceId();
-
-    if (!workspaceId) {
-        return;
-    }
+    const workspaceId = getWorkspaceId();
+    if (!workspaceId) return;
 
     try {
-
         const response = await fetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/debts?user_id=${CURRENT_USER_ID}`
         );
-
         if (!response.ok) {
-            throw new Error(
-                `Failed to load workspace debts: ${response.status}`
-            );
+            throw new Error(`Failed to load workspace debts: ${response.status}`);
         }
 
-        const debts =
-            await response.json();
+        const debts = await response.json();
+        const rows = debts.filter(debt =>
+            Number(debt.eur) !== 0 ||
+            Number(debt.rub) !== 0 ||
+            Number(debt.usd) !== 0
+        );
 
         container.innerHTML = "";
 
-        const rows = debts.filter(debt =>
-            debt.eur !== 0 ||
-            debt.rub !== 0 ||
-            debt.usd !== 0
-        );
-
-        rows.forEach(debt => {
-
-            const row =
-                document.createElement("div");
-
-            row.className = "debt-row";
-
-            const values = [];
-
-            if (debt.eur !== 0) {
-                values.push({
-                    amount: debt.eur,
-                    currency: "EUR"
-                });
-            }
-
-            if (debt.rub !== 0) {
-                values.push({
-                    amount: debt.rub,
-                    currency: "RUB"
-                });
-            }
-
-            if (debt.usd !== 0) {
-                values.push({
-                    amount: debt.usd,
-                    currency: "USD"
-                });
-            }
-
-            row.innerHTML = `
-                <div class="debt-member">
-                    ${debt.name}
-                </div>
-
-                <div class="debt-values">
-                    ${values.map(value => `
-                        <span class="debt-value ${value.amount > 0
-                    ? "positive"
-                    : value.amount < 0
-                        ? "negative"
-                        : ""
-                }">
-                            ${value.amount > 0 ? "+" : ""}
-                            ${value.amount.toFixed(2)}
-                            ${value.currency}
-                        </span>
-                    `).join("")}
+        if (!rows.length) {
+            container.innerHTML = `
+                <div class="debt-empty-state">
+                    <div class="debt-empty-icon">✓</div>
+                    <h3>Everyone is settled up</h3>
+                    <p>There are no outstanding balances in this workspace.</p>
                 </div>
             `;
+            return;
+        }
+
+        rows.forEach(debt => {
+            const row = document.createElement("article");
+            row.className = "workspace-member-balance-card";
+
+            const amounts = [
+                ["EUR", Number(debt.eur)],
+                ["USD", Number(debt.usd)],
+                ["RUB", Number(debt.rub)]
+            ].filter(([, amount]) => amount !== 0);
+
+            const amountMarkup = amounts.map(([currency, amount]) => `
+                <span class="member-balance-chip ${amount > 0 ? "positive" : "negative"}">
+                    <span class="balance-sign">${amount > 0 ? "+" : "−"}</span>
+                    ${Math.abs(amount).toFixed(2)} ${currency}
+                </span>
+            `).join("");
+
+            const name = document.createElement("h3");
+            name.className = "workspace-member-balance-name";
+            name.textContent = debt.name;
+
+            const label = document.createElement("span");
+            label.className = "workspace-member-balance-label";
+            label.textContent = "BALANCE";
+
+            const values = document.createElement("div");
+            values.className = "workspace-member-balance-values";
+            values.innerHTML = amountMarkup;
+
+            const details = document.createElement("div");
+            details.className = "workspace-member-balance-top";
+            details.append(name, label);
+            row.append(details, values);
+
+
 
             container.appendChild(row);
         });
-
-        if (rows.length === 0) {
-            container.innerHTML =
-                "<p>No outstanding debts.</p>";
-        }
-
     } catch (error) {
-
         console.error(error);
-
         container.innerHTML = `
-            <div class="debt-row">
-                <div class="debt-member">
-                    Failed to load debts.
-                </div>
+            <div class="debt-empty-state debt-error-state">
+                <h3>Couldn't load member balances</h3>
+                <p>Please try refreshing the page.</p>
             </div>
         `;
     }
 }
-
 
 async function loadGlobalDebts() {
 
@@ -237,7 +208,7 @@ async function loadGlobalDebts() {
         personalRows.forEach(debt => {
             const row = document.createElement("div");
 
-            row.className = "debt-row";
+            row.className = "debt-row debt-person-row";
 
             const values = [];
 
@@ -338,7 +309,7 @@ async function loadGlobalDebts() {
                 const row =
                     document.createElement("div");
 
-                row.className = "debt-row";
+                row.className = "debt-row debt-person-row";
 
                 const values = [];
 
@@ -513,8 +484,8 @@ async function setupPage() {
                     const workspace =
                         await response.json();
 
-                    pageTitle.textContent =
-                        `Debts`;
+                    // pageTitle.textContent =
+                    //     `${workspace.name} debts`;
                 }
 
             } catch (error) {
@@ -598,7 +569,8 @@ async function loadLatestSettlementSnapshot() {
 
         container.innerHTML = `
             <div class="settlement-meta">
-                Calculated ${createdAt.toLocaleString()}
+                <span>Last calculated</span>
+                <strong>${createdAt.toLocaleString()}</strong>
             </div>
         `;
         if (settlement.items.length === 0) {
@@ -613,17 +585,25 @@ async function loadLatestSettlementSnapshot() {
         settlement.items.forEach(item => {
             const row = document.createElement("div");
 
-            row.className = "debt-row";
+            row.className = "debt-settlement-card";
 
             row.innerHTML = `
-                <div class="debt-member">
-                    ${item.debtor_name} → ${item.creditor_name}
+                <div class="settlement-route">
+                    <div class="settlement-person">
+                        <span class="settlement-role">PAYS</span>
+                        <strong>${item.debtor_name}</strong>
+                    </div>
+                    <span class="settlement-arrow" aria-hidden="true">→</span>
+                    <div class="settlement-person">
+                        <span class="settlement-role">RECEIVES</span>
+                        <strong>${item.creditor_name}</strong>
+                    </div>
                 </div>
 
-                <div class="debt-values">
-                    <span class="debt-value negative">
+                <div class="settlement-actions">
+                    <strong class="settlement-amount">
                         ${item.amount.toFixed(2)} ${item.currency}
-                    </span>
+                    </strong>
 
                     ${
                         item.compensated
@@ -705,13 +685,11 @@ async function recalculateDebts() {
     if (!workspaceId) {
         return;
     }
-    if (!confirm("Create a new settlement snapshot using the current debts?")) {
-        return;
-    }
     const button = document.getElementById("recalculate-debts-button");
 
     if (button) {
         button.disabled = true;
+        button.innerHTML = '<span aria-hidden="true">↻</span> Recalculating…';
     }
     try {
         const response = await fetch(
@@ -732,6 +710,7 @@ async function recalculateDebts() {
     finally {
         if (button) {
             button.disabled = false;
+            button.innerHTML = '<span aria-hidden="true">↻</span> Recalculate debts';
         }
     }
 }

@@ -43,13 +43,24 @@
             </section>
 
 
-            <section
-                class="new-transaction-form"
+            <dialog
+                class="modal-dialog transaction-dialog"
                 id="new-transaction-form"
-                style="display: none;"
+                aria-labelledby="new-transaction-title"
             >
-
-                <h2>New transaction</h2>
+                <div class="modal-header">
+                    <div>
+                        <p class="modal-eyebrow">FINANCIAL ACTIVITY</p>
+                        <h2 id="new-transaction-title">New transaction</h2>
+                    </div>
+                    <button
+                        class="modal-close-button"
+                        type="button"
+                        id="close-new-transaction-button"
+                        aria-label="Close dialog"
+                    >×</button>
+                </div>
+                <div class="modal-body">
 
                 <div class="transaction-detail">
 
@@ -92,16 +103,10 @@
                 <div id="new-transaction-fields"></div>
 
 
-                <div class="transaction-actions">
+                <p class="modal-form-error" id="transaction-form-error" role="alert" hidden></p>
 
-                    <button
-                        class="button primary"
-                        type="button"
-                        id="create-transaction-button"
-                    >
-                        Create
-                    </button>
-
+                </div>
+                <div class="modal-footer">
                     <button
                         class="button secondary"
                         type="button"
@@ -109,10 +114,15 @@
                     >
                         Cancel
                     </button>
-
+                    <button
+                        class="button primary"
+                        type="button"
+                        id="create-transaction-button"
+                    >
+                        Create transaction
+                    </button>
                 </div>
-
-            </section>
+            </dialog>
 
 
             <!-- Transactions -->

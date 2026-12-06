@@ -564,9 +564,11 @@ function createOperationElement(transactions) {
             button.dataset.action;
 
         if (action === "delete-operation") {
-            const confirmed = confirm(
-                "Delete all transactions in this operation?"
-            );
+            const confirmed = await showConfirmationDialog({
+                title: "Delete transaction operation?",
+                message: "All transactions belonging to this operation will be deleted. This action cannot be undone.",
+                confirmText: "Delete transactions"
+            });
 
             if (!confirmed) {
                 return;
@@ -643,7 +645,7 @@ function createOperationElement(transactions) {
     return element;
 }
 
-function renderTransactions(transactionTable, transactions) {
+function renderTransactions(transactionTable, visibleTransactions) {
     const header = transactionTable.querySelector(
         ".transaction-table-header"
     );
@@ -654,9 +656,28 @@ function renderTransactions(transactionTable, transactions) {
         transactionTable.appendChild(header);
     }
 
-    const groups = groupTransactionsByOperation(transactions);
-
+    const groups = groupTransactionsByOperation(visibleTransactions);
     const sortedGroups = sortTransactionGroups(groups);
+
+    if (sortedGroups.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className = "transaction-empty-state";
+
+        const hasTransactions = transactions.length > 0;
+
+        emptyState.innerHTML = hasTransactions
+            ? `
+                <h3>No matching transactions</h3>
+                <p>Try changing your search or filters.</p>
+              `
+            : `
+                <h3>No transactions yet</h3>
+                <p>Transactions will appear here once you add them.</p>
+              `;
+
+        transactionTable.appendChild(emptyState);
+        return;
+    }
 
     sortedGroups.forEach(group => {
         if (group.length === 1) {
@@ -763,6 +784,16 @@ async function handleTransactionAction(
     const { refreshPage = false } = options;
 
     if (action === "delete") {
+        const confirmed = await showConfirmationDialog({
+            title: "Delete transaction?",
+            message: `“${transaction.name || `transaction_${transaction.id}`}” will be deleted. This action cannot be undone.`,
+            confirmText: "Delete transaction"
+        });
+
+        if (!confirmed) {
+            return;
+        }
+
         await deleteTransaction(transaction.id);
         await initializeTransactionPage();
         return;

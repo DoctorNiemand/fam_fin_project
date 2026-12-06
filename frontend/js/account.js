@@ -268,9 +268,11 @@ function setupDeleteAccount() {
             return;
         }
 
-        const confirmed = confirm(
-            "Are you sure you want to delete this account?"
-        );
+        const confirmed = await showConfirmationDialog({
+            title: "Delete account?",
+            message: "This account will be deleted. This action cannot be undone.",
+            confirmText: "Delete account"
+        });
 
         if (!confirmed) {
             return;
@@ -278,7 +280,7 @@ function setupDeleteAccount() {
 
         try {
             const response = await fetch(
-                ``,
+                `${API_BASE_URL}/accounts/${accountId}?user_id=${CURRENT_USER_ID}`,
                 {
                     method: "DELETE"
                 }
@@ -302,7 +304,7 @@ function setupDeleteAccount() {
 
         } catch (error) {
             console.error(error);
-            alert(`Failed to delete workspace: ${error.message}`);
+            alert(`Failed to delete account: ${error.message}`);
         }
     });
 }
@@ -314,5 +316,6 @@ document.addEventListener(
         await loadAccount();
         await loadAccountTransactions();
         setupAccountTransactionControls();
+        setupDeleteAccount();
     }
 );

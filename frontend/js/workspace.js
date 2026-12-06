@@ -185,9 +185,11 @@ function setupDeleteWorkspace() {
             return;
         }
 
-        const confirmed = confirm(
-            "Are you sure you want to delete this workspace?"
-        );
+        const confirmed = await showConfirmationDialog({
+            title: "Delete workspace?",
+            message: "This workspace will be deleted. Its associated data may also be affected. This action cannot be undone.",
+            confirmText: "Delete workspace"
+        });
 
         if (!confirmed) {
             return;
