@@ -40,7 +40,13 @@ function createAppShell() {
     shell.className = "app";
 
     shell.innerHTML = `
-        <aside class="sidebar">
+        <button class="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+
+        <div class="mobile-sidebar-backdrop" data-mobile-sidebar-close></div>
+
+        <aside class="sidebar" id="app-sidebar">
 
             <div class="sidebar-header">
                 <div class="logo">
@@ -209,6 +215,44 @@ function createAppShell() {
     document.body.appendChild(shell);
 }
 
+function setupMobileNavigation() {
+    const app = document.querySelector(".app");
+    const menuButton = document.querySelector(".mobile-menu-toggle");
+    const backdrop = document.querySelector(".mobile-sidebar-backdrop");
+    const sidebar = document.querySelector(".sidebar");
+
+    if (!app || !menuButton || !backdrop || !sidebar) return;
+
+    function openMenu() {
+        app.classList.add("mobile-sidebar-open");
+        menuButton.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMenu() {
+        app.classList.remove("mobile-sidebar-open");
+        menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    menuButton.addEventListener("click", () => {
+        if (app.classList.contains("mobile-sidebar-open")) {
+            closeMenu();
+        } else {
+            openMenu();
+        }
+    });
+
+    backdrop.addEventListener("click", closeMenu);
+
+    sidebar.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", closeMenu);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            closeMenu();
+        }
+    });
+}
 
 async function loadCurrentUser() {
 
@@ -885,6 +929,7 @@ document.addEventListener(
     async () => {
 
         createAppShell();
+        setupMobileNavigation();
         ensureCreationDialogs();
         ensureConfirmationDialog();
 

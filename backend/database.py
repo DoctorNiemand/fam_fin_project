@@ -9,12 +9,15 @@ from models.workspace import Workspace
 from models.workspace_member import WorkspaceMember
 from models.transaction import Transaction
 from models.settlement import Settlement, SettlementItem
+from pathlib import Path
 
+DATABASE_PATH = Path(__file__).resolve().parent / "finance.db"
 
 engine = create_engine(
-    "sqlite:///finance.db",
+    f"sqlite:///{DATABASE_PATH.as_posix()}",
     connect_args={"check_same_thread": False}
 )
+
 Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine)
 
