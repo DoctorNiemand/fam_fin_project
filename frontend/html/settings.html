@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Settings</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="../css/auth.css">
 </head>
 
@@ -39,8 +41,31 @@
             </section>
 
             <section class="dashboard-section">
+                <h2>Change password</h2>
+
+                <form id="change-password-form" class="settings-form">
+                    <input type="text" name="username" id="change-password-username" autocomplete="username" hidden>
+                    <div class="modal-field">
+                        <label for="current-password">Current password</label>
+                        <input id="current-password" type="password" autocomplete="current-password" maxlength="256" required>
+                    </div>
+                    <div class="modal-field">
+                        <label for="new-password">New password</label>
+                        <input id="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" aria-describedby="new-password-hint" required>
+                        <p class="field-hint" id="new-password-hint">At least 8 characters. Your other devices will be signed out.</p>
+                    </div>
+                    <div class="modal-field">
+                        <label for="repeat-password">Repeat new password</label>
+                        <input id="repeat-password" type="password" autocomplete="new-password" maxlength="256" required>
+                    </div>
+                    <p class="form-status" id="change-password-status" role="status" hidden></p>
+                    <button class="button primary" type="submit">Change password</button>
+                </form>
+            </section>
+
+            <section class="dashboard-section">
                 <h2>Session</h2>
-                <button id="logout-button" class="button secondary" type="button">Log out</button>
+                <button id="settings-logout-button" class="button secondary" type="button">Log out</button>
             </section>
 
         </main>
@@ -48,6 +73,9 @@
 
     <script src="../js/config.js"></script>
     <script src="../js/app-shell.js"></script>
+    <script src="../js/transaction-state.js"></script>
+    <script src="../js/transaction-api.js"></script>
+    <script src="../js/transaction-form.js"></script>
     <script src="../js/settings.js"></script>
 </body>
 </html>

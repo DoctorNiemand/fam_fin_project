@@ -82,7 +82,7 @@ async function loadWorkspaceDebts() {
 
             row.innerHTML = `
                 <div class="debt-member">
-                    ${debt.name}
+                    ${escapeHtml(debt.name)}
                 </div>
 
                 <div class="debt-values">

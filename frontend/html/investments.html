@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Investments · Family Finance</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="stylesheet" href="../css/imports.css">
+    <link rel="stylesheet" href="../css/investments.css">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
+</head>
+
+<body>
+    <div id="page-content">
+        <main class="content">
+
+            <header class="page-header">
+                <h1>Investments</h1>
+            </header>
+
+            <div id="portfolio-list" class="portfolio-list" aria-live="polite">Loading…</div>
+
+            <details class="portfolio-section" id="connect-portfolio">
+                <summary>Connect an IntelInvest portfolio</summary>
+                <form id="connect-portfolio-form" class="connect-form">
+                    <div class="modal-field">
+                        <label for="portfolio-link">Public portfolio link</label>
+                        <input id="portfolio-link" type="text" inputmode="url" autocomplete="off" maxlength="300"
+                            placeholder="https://intelinvest.ru/public/portfolio/…" required>
+                        <p class="field-hint">The portfolio must be public in IntelInvest. Only you see it in this app.</p>
+                    </div>
+                    <p class="form-status error" id="connect-portfolio-error" role="alert" hidden></p>
+                    <button class="button primary" type="submit">Connect</button>
+                </form>
+            </details>
+
+            <details class="portfolio-section">
+                <summary>Import from a file instead</summary>
+                <p class="field-hint">Export the portfolio from IntelInvest as CSV or XLSX and upload it here.</p>
+                <form id="investment-upload-form" class="connect-form">
+                    <input type="file" id="investment-file" accept=".csv,.xlsx" required>
+                    <button class="button secondary" type="submit">Import file</button>
+                </form>
+                <div id="investment-result" aria-live="polite"></div>
+                <div id="investment-holdings" class="import-records">Loading…</div>
+            </details>
+
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/app-shell.js"></script>
+    <script src="../js/transaction-state.js"></script>
+    <script src="../js/transaction-api.js"></script>
+    <script src="../js/transaction-form.js"></script>
+    <script src="../js/imports.js"></script>
+    <script src="../js/investments-api.js"></script>
+    <script src="../js/investments-chart.js"></script>
+    <script src="../js/investments.js"></script>
+    <script>
+        if ("serviceWorker" in navigator && location.protocol !== "file:") {
+            navigator.serviceWorker.register("../sw.js").catch(console.warn);
+        }
+    </script>
+</body>
+
+</html>

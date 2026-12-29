@@ -2372,3 +2372,229 @@ input {
     font-size: 13px;
     line-height: 1;
 }
+
+/* User menu */
+.user-menu-wrap{position:relative}.topbar-user{border:0;background:transparent;padding:8px 10px;border-radius:8px;font:inherit}.topbar-user:hover{background:#f3f4f6}.user-dropdown{position:absolute;right:0;top:calc(100% + 8px);min-width:150px;padding:6px;background:#fff;border:1px solid #e1e4e8;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);z-index:50}.user-dropdown[hidden]{display:none}.user-dropdown button{width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:7px;cursor:pointer}.user-dropdown button:hover{background:#f2f3f5}
+
+
+/* =========================================================
+   New-transaction form
+   ========================================================= */
+
+.transaction-dialog [hidden] {
+    display: none !important;
+}
+
+.transaction-dialog {
+    width: min(480px, calc(100vw - 32px));
+    max-width: 480px;
+}
+
+.modal-body.transaction-form-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.amount-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 10px;
+}
+
+.transaction-form-body #new-transaction-amount {
+    height: 48px;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.transaction-form-body #new-transaction-currency {
+    height: 48px;
+}
+
+.kind-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9px;
+    background: #eef0f3;
+}
+
+.kind-button {
+    min-height: 38px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #555d69;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kind-button[aria-pressed="true"] {
+    background: #fff;
+    color: #222;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.field-hint {
+    margin: 0;
+    color: #68707c;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.field-label,
+.more-options summary {
+    color: #555d69;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.split-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.text-button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #33639c;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.split-members {
+    border: 1px solid #e1e4e9;
+    border-radius: 8px;
+}
+
+.split-member {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+}
+
+.split-member + .split-member {
+    border-top: 1px solid #eceef1;
+}
+
+.split-member label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 44px;
+    color: #252a32;
+    font-size: 14px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.split-member input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+}
+
+.transaction-form-body .split-member .split-percent {
+    flex: 0 0 72px;
+    width: 72px;
+    height: 34px;
+    text-align: right;
+}
+
+.split-amount {
+    flex: 0 0 auto;
+    min-width: 62px;
+    color: #555d69;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.more-options summary {
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.more-options .modal-field {
+    margin-top: 10px;
+}
+
+
+/* Destructive page actions stay at the end of the page */
+
+.danger-zone {
+    max-width: 1100px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #e3e5e8;
+}
+
+/* Settings */
+
+.settings-list {
+    max-width: 700px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 16px;
+    font-size: 14px;
+}
+
+.settings-row + .settings-row {
+    border-top: 1px solid #eee;
+}
+
+.settings-label {
+    color: #777;
+}
+
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    max-width: 420px;
+}
+
+.settings-form .modal-field {
+    width: 100%;
+}
+
+.form-status {
+    margin: 0;
+    color: #26764b;
+    font-size: 13px;
+}
+
+.form-status.error {
+    color: #a33b35;
+}
+
+
+/* Mobile-only elements, shown by mobile.css */
+
+.mobile-tabbar,
+.transaction-meta-mobile {
+    display: none;
+}

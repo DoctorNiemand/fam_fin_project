@@ -112,6 +112,14 @@ function createAppShell() {
 
                 <div class="nav-section">
                     <div class="nav-section-title">
+                        Imports & investments
+                    </div>
+                    <a href="bank-import.html" class="nav-item" id="bank-import-link"><span class="nav-icon">⇩</span><span>Bank import</span></a>
+                    <a href="investments.html" class="nav-item" id="investments-link"><span class="nav-icon">◈</span><span>Investments</span></a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">
                         Debts
                     </div>
 
@@ -146,10 +154,14 @@ function createAppShell() {
                     Family
                 </div>
 
-                <a class="topbar-user" id="topbar-user-link" href="settings.html" aria-label="Open settings">
-                    <span id="current-user-name">User</span>
-                    <span class="user-arrow" aria-hidden="true">▾</span>
-                </a>
+                <div class="user-menu-wrap">
+                    <button class="topbar-user" id="topbar-user-link" type="button" aria-haspopup="true" aria-expanded="false">
+                        <span id="current-user-name">User</span><span class="user-arrow" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="user-dropdown" id="user-dropdown" hidden>
+                        <button type="button" id="logout-button">Log out</button>
+                    </div>
+                </div>
 
             </header>
 
@@ -193,6 +205,14 @@ function createAppShell() {
             <div id="app-content"></div>
 
         </div>
+
+        <nav class="mobile-tabbar" aria-label="Main navigation">
+            <a href="index.html" data-page="index.html"><span aria-hidden="true">⌂</span>Home</a>
+            <a href="transactions.html" data-page="transactions.html"><span aria-hidden="true">☷</span>Activity</a>
+            <button type="button" class="mobile-tabbar-add" id="mobile-add-transaction" aria-label="New transaction">+</button>
+            <a href="debts.html" data-page="debts.html"><span aria-hidden="true">⇄</span>Debts</a>
+            <button type="button" id="mobile-more-button" aria-controls="app-sidebar"><span aria-hidden="true">☰</span>More</button>
+        </nav>
     `;
 
     const pageContent =
@@ -206,6 +226,29 @@ function createAppShell() {
     }
 
     document.body.appendChild(shell);
+}
+
+// Reload the data shown after a transaction was added or changed.
+async function refreshCurrentPage() {
+    if (typeof initializeTransactionPage === "function") {
+        await initializeTransactionPage();
+    } else {
+        window.location.reload();
+    }
+}
+
+function setupMobileTabbar() {
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+
+    // Workspace pages have their own tabs, so only mark the global pages.
+    if (!getWorkspaceId()) {
+        document.querySelector(`.mobile-tabbar [data-page="${CSS.escape(currentPage)}"]`)
+            ?.setAttribute("aria-current", "page");
+    }
+
+    document.getElementById("mobile-more-button")?.addEventListener("click", () => {
+        document.querySelector(".mobile-menu-toggle")?.click();
+    });
 }
 
 function setupMobileNavigation() {
@@ -245,6 +288,19 @@ function setupMobileNavigation() {
             closeMenu();
         }
     });
+}
+
+
+function setupUserDropdown() {
+    const trigger=document.getElementById('topbar-user-link');
+    const menu=document.getElementById('user-dropdown');
+    const logout=document.getElementById('logout-button');
+    if(!trigger||!menu)return;
+    const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
+    trigger.addEventListener('click',()=>{menu.hidden=!menu.hidden;trigger.setAttribute('aria-expanded',String(!menu.hidden));});
+    document.addEventListener('click',e=>{if(!e.target.closest('.user-menu-wrap'))close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+    logout?.addEventListener('click',async()=>{logout.disabled=true;try{await apiFetch(`${API_BASE_URL}/auth/logout`,{method:'POST'});}finally{window.location.replace('login.html');}});
 }
 
 async function loadCurrentUser() {
@@ -391,7 +447,7 @@ function loadUserWorkspaces() {
 
                             link.innerHTML = `
                                 <span class="nav-icon">▣</span>
-                                <span>${workspace.name}</span>
+                                <span>${escapeHtml(workspace.name)}</span>
                             `;
 
                             workspaceList.appendChild(
@@ -462,7 +518,7 @@ function loadUserAccounts() {
 
                     link.innerHTML = `
                         <span class="nav-icon">▣</span>
-                        <span>${account.name}</span>
+                        <span>${escapeHtml(account.name)}</span>
                     `;
 
                     accountList.appendChild(link);
@@ -589,7 +645,7 @@ function setupWorkspaceNavigation() {
 
         breadcrumb.innerHTML = `
             <a href="workspace.html?workspace_id=${workspaceId}">
-                ${document.getElementById("workspace-name").textContent}
+                ${escapeHtml(document.getElementById("workspace-name").textContent)}
             </a>
             <span>/</span>
             <span>${pageNames[currentPage] || ""}</span>
@@ -931,6 +987,8 @@ document.addEventListener(
 
         createAppShell();
         setupMobileNavigation();
+        setupMobileTabbar();
+        setupUserDropdown();
         ensureCreationDialogs();
         ensureConfirmationDialog();
 
@@ -944,6 +1002,9 @@ document.addEventListener(
 
         await loadUserWorkspaces();
         await loadUserAccounts();
+        const page=window.location.pathname.split('/').pop();
+        if(page==='bank-import.html') document.getElementById('bank-import-link')?.classList.add('active');
+        if(page==='investments.html') document.getElementById('investments-link')?.classList.add('active');
 
     }
 );

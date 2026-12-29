@@ -1,1 +1,8 @@
 backend/.session_secret
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/backups/

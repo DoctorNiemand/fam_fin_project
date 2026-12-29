@@ -14,7 +14,7 @@
 
   .app { display: block !important; min-height: 100dvh; width: 100%; overflow-x: clip; }
   .main { width: 100%; min-width: 0; margin-left: 0 !important; padding: 0; }
-  .content, #page-content > .content { width: 100%; max-width: 100%; min-width: 0; padding: 18px 16px 36px !important; margin: 0; }
+  .content, #page-content > .content { width: 100%; max-width: 100%; min-width: 0; padding: 18px 16px calc(92px + env(safe-area-inset-bottom)) !important; margin: 0; }
 
   /* Sidebar drawer */
   .sidebar {
@@ -22,22 +22,32 @@
     width: min( min(84vw, 320px), calc(100vw - 56px) ) !important;
     height: 100dvh !important; max-height: 100dvh; overflow-y: auto;
     transform: translateX(-105%); transition: transform .24s ease;
-    box-shadow: 16px 0 42px rgba(0,0,0,.18); padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
-  .app.mobile-sidebar-open .sidebar { transform: translateX(0); }
+  .app.mobile-sidebar-open .sidebar { transform: translateX(0); box-shadow: 16px 0 42px rgba(0,0,0,.18); }
   .mobile-sidebar-backdrop {
     display: block; position: fixed; z-index: 1190; inset: 0;
     background: rgba(15, 23, 42, .48); opacity: 0; visibility: hidden;
     transition: opacity .2s ease, visibility .2s ease;
   }
   .app.mobile-sidebar-open .mobile-sidebar-backdrop { opacity: 1; visibility: visible; }
-  .mobile-menu-toggle {
-    display: flex; position: fixed; z-index: 1100; top: max(10px, env(safe-area-inset-top)); left: 12px;
-    width: 42px; height: 42px; padding: 11px; border: 1px solid rgba(0,0,0,.09);
-    border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08);
-    flex-direction: column; justify-content: center; gap: 5px; cursor: pointer;
+  /* Bottom navigation. "More" opens the sidebar through the hidden toggle. */
+  .mobile-tabbar {
+    position: fixed; z-index: 1100; inset: auto 0 0 0; display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+    padding: 4px 6px env(safe-area-inset-bottom); background: #fff; border-top: 1px solid #dfe2e6;
   }
-  .mobile-menu-toggle span { display: block; width: 18px; height: 2px; border-radius: 2px; background: #263238; }
+  .mobile-tabbar a, .mobile-tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 52px; padding: 0; border: 0; border-radius: 10px; background: none;
+    color: #646c77; font: inherit; font-size: 11px; font-weight: 500; text-decoration: none;
+  }
+  .mobile-tabbar span { font-size: 20px; line-height: 1; }
+  .mobile-tabbar [aria-current="page"] { color: #111; font-weight: 700; }
+  .mobile-tabbar .mobile-tabbar-add {
+    justify-self: center; width: 52px; border-radius: 16px; background: #333; color: #fff;
+    font-size: 28px; line-height: 1;
+  }
   .sidebar-header { min-height: 62px; }
   .navigation { padding-bottom: 12px; }
   .nav-item { min-height: 44px; }
@@ -45,7 +55,7 @@
 
   /* Top bar and page headings */
   .topbar {
-    min-height: 62px; height: auto; padding: 10px 14px 10px 66px !important;
+    min-height: 62px; height: auto; padding: 10px 16px !important;
     display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 900;
     background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.06);
   }
@@ -71,33 +81,48 @@
 
   /* Dashboard and common cards */
   .dashboard-section { margin: 0 0 24px; min-width: 0; }
-  .balance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .balance-card { min-width: 0; padding: 15px 13px; border-radius: 13px; }
+  .balance-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; background: #fff; border: 1px solid #ddd; border-radius: 13px; }
+  .balance-card { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 13px 14px; border: 0; border-radius: 0; background: none; }
+  .balance-card + .balance-card { border-top: 1px solid #eee; }
   .balance-value { font-size: clamp(19px, 5vw, 25px); overflow-wrap: anywhere; }
-  .section-header, .section-header-wide { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
-  .section-header h2, .section-header-wide h2 { flex: 1 1 100%; margin: 0; }
-  .section-actions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-  .section-actions .button { width: 100%; min-width: 0; padding-inline: 10px; }
+  .section-header, .section-header-wide { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .section-header h2, .section-header-wide h2 { flex: 1 1 auto; margin: 0; }
+  .section-actions { flex: 0 0 auto; }
   .button, button { min-height: 42px; }
 
-  /* Transaction list and table */
-  .transactions-list { width: 100%; min-width: 0; overflow: visible; }
+  /* Transaction lists: description and amount, details on tap */
+  .transactions-list, .transactions-table { width: 100%; min-width: 0; overflow: hidden; border-radius: 12px; }
   .transaction-table-header { display: none !important; }
-  .transaction { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 14px 12px; margin-bottom: 9px; border-radius: 12px; }
-  .transaction-main { flex: 1 1 calc(100% - 88px); min-width: 0; }
-  .transaction-description { overflow-wrap: anywhere; font-size: 14px; }
-  .transaction-meta, .transaction-details { flex-wrap: wrap; gap: 5px 9px; font-size: 12px; }
-  .transaction-amount { margin-left: auto; max-width: 100%; font-size: 15px; text-align: right; overflow-wrap: anywhere; }
-  .transaction-actions { width: 100%; display: flex; justify-content: flex-end; gap: 8px; }
-  .transaction-controls { flex-wrap: wrap; gap: 8px; }
-  .transactions-table { display: block; width: 100%; overflow-x: auto; }
+  .transactions-list .transaction, .transactions-table .transaction {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto;
+    align-items: start; gap: 2px 12px; min-height: 60px; padding: 12px 14px;
+  }
+  .transaction > .transaction-date, .transaction > .transaction-workspace, .transaction > .transaction-type,
+  .transaction > .transaction-paid-by, .transaction > .transaction-expand { display: none; }
+  .transaction-description { overflow-wrap: anywhere; font-size: 15px; }
+  .transaction-meta { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+  .transaction-meta-mobile { display: inline; }
+  .transactions-list .transaction-amount, .transactions-table .transaction-amount { font-size: 15px; white-space: nowrap; }
+  .transactions-list .transaction-details, .transactions-table .transaction-details { grid-column: 1 / -1; padding: 12px 0 2px; }
+  .transaction-detail { gap: 12px; max-width: none; }
+  .transaction-detail > :last-child { text-align: right; overflow-wrap: anywhere; }
+  .transaction-detail input, .transaction-detail select { width: 60%; min-height: 40px; }
+  .transaction-actions { flex-wrap: wrap; }
+  .transaction-actions .button { flex: 1 1 110px; }
+  .transaction-controls { flex-wrap: wrap; gap: 8px 14px; margin-bottom: 16px; }
+  .transaction-search { flex: 1 1 100%; width: 100%; }
+  .transaction-search input { height: 44px; border-radius: 9px; }
+  .deleted-toggle { min-height: 40px; }
+  #new-transaction-button { display: none; } /* the + in the bottom bar replaces it */
   .transaction-empty-state { padding: 36px 16px; }
 
   /* Accounts */
   .account-header-card, .account-details-panel, .account-content { width: 100%; min-width: 0; }
   .account-header-main { display: flex; flex-wrap: wrap; gap: 12px; }
   .account-header-info { flex: 1 1 100%; min-width: 0; }
-  .account-balance { font-size: 25px; overflow-wrap: anywhere; }
+  .account-header-card { padding: 16px; }
+  .account-balance { overflow-wrap: anywhere; }
+  .account-balance strong { font-size: 22px; white-space: nowrap; }
   .account-tabs { display: flex; max-width: 100%; overflow-x: auto; gap: 6px; scrollbar-width: none; }
   .account-tab { flex: 0 0 auto; }
   .account-detail-row { display: flex; flex-wrap: wrap; gap: 5px 12px; }
@@ -129,7 +154,11 @@
   .modal-footer { display: flex; flex-wrap: wrap; gap: 8px; }
   .modal-footer .button, .modal-footer button { flex: 1 1 120px; }
   .modal-field input, .modal-field select, .modal-field textarea, input, select, textarea { max-width: 100%; font-size: 16px; }
-  .transaction-member-list { max-height: 34dvh; overflow-y: auto; }
+  .transaction-dialog { margin-top: 12px; } /* leaves room for the keyboard */
+  .transaction-dialog .modal-header, .transaction-dialog .modal-footer { padding: 12px 16px; background: #fff; }
+  .transaction-dialog .modal-footer { position: sticky; bottom: 0; }
+  .modal-body input:not([type="checkbox"]), .modal-body select { font-size: 16px; }
+  .danger-zone .button { width: 100%; }
 
   /* Settings and general overflow safety */
   .settings-grid, .settings-layout { grid-template-columns: minmax(0, 1fr) !important; }
@@ -140,11 +169,8 @@
 
 @media (max-width: 420px) {
   .content, #page-content > .content { padding-inline: 12px !important; }
-  .balance-grid { grid-template-columns: minmax(0, 1fr); }
-  .section-actions { grid-template-columns: minmax(0, 1fr); }
   .topbar { padding-right: 10px !important; }
   .topbar-user { font-size: 12px; }
-  .transaction { padding: 12px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

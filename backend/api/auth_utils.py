@@ -45,6 +45,17 @@ def verify_password(password: str, stored_value: str) -> tuple[bool, bool]:
         return False, False
 
 
+def session_stamp(user: User) -> str:
+    """Tie a session to the current password, so changing it ends the others."""
+    return hashlib.sha256(user.password_hash.encode("utf-8")).hexdigest()[:32]
+
+
+def start_session(request: Request, user: User) -> None:
+    request.session.clear()
+    request.session["user_id"] = user.id
+    request.session["stamp"] = session_stamp(user)
+
+
 def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
@@ -62,6 +73,13 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session user no longer exists",
+        )
+
+    if not hmac.compare_digest(str(request.session.get("stamp", "")), session_stamp(user)):
+        request.session.clear()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please sign in again",
         )
 
     # Existing routes still accept user_id in the URL. Never allow it to

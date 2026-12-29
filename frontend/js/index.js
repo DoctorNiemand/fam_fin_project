@@ -105,18 +105,9 @@ async function loadRecentTransactions() {
 }
 
 function setupDashboardActions() {
-	const newTransactionButton =
-		document.getElementById("new-transaction-button");
-
 	const viewAllButton =
 		document.getElementById("view-all-transactions-button");
 
-	if (newTransactionButton) {
-		newTransactionButton.addEventListener("click", () => {
-			window.location.href =
-				"transactions.html?new_transaction=true";
-		});
-	}
 
 	if (viewAllButton) {
 		viewAllButton.addEventListener("click", () => {

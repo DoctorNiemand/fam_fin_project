@@ -1,15 +1,31 @@
+import asyncio
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from pathlib import Path
 import secrets
 
-from api.routes import users, workspaces, transactions, accounts, auth
+from api.routes import users, workspaces, transactions, accounts, auth, imports, investments
+
+from database import DATABASE_PATH
+from services.backup_service import run_backup_schedule
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    backups = asyncio.create_task(run_backup_schedule(DATABASE_PATH))
+    yield
+    backups.cancel()
+    with suppress(asyncio.CancelledError):
+        await backups
 
 
 app = FastAPI(
     title="Family Finance API",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 # Keep a stable signing key across restarts. This file must remain private and
@@ -45,6 +61,8 @@ app.include_router(users.router)
 app.include_router(workspaces.router)
 app.include_router(transactions.router)
 app.include_router(accounts.router)
+app.include_router(imports.router)
+app.include_router(investments.router)
 
 
 @app.get("/")

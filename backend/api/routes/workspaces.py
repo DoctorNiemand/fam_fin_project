@@ -221,6 +221,13 @@ def get_simplified_workspace_debts(
     recalculate: bool = False,
     db: Session = Depends(get_db)
 ):
+    if recalculate:
+        try:
+            member = serv_usr.require_workspace_member(db, current_user.id, workspace_id)
+        except ValueError as e:
+            raise HTTPException(status_code=403, detail=str(e))
+        if member.permission not in (Permission.WRITE, Permission.ADMIN):
+            raise HTTPException(status_code=403, detail="Write permission is required to recalculate settlements.")
     try:
         settlement = serv_ws.get_latest_settlement_snapshot(
             db,

@@ -3,12 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>Account</title>
 
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
 </head>
 
 <body>
@@ -24,9 +26,6 @@
 
             <div class="page-header account-page-header">
                 <h1 id="account-name">Account</h1>
-                <button class="button danger" id="delete-account-button" type="button">
-                    Delete account
-                </button>
             </div>
 
             <section class="account-header-card">
@@ -154,12 +153,19 @@
 
             </section>
 
+            <section class="danger-zone">
+                <button class="button danger" id="delete-account-button" type="button">
+                    Delete account
+                </button>
+            </section>
+
         </main>
     </div>
 
     <script src="../js/config.js"></script>
     <script src="../js/transaction-state.js"></script>
     <script src="../js/app-shell.js"></script>
+    <script src="../js/transaction-form.js"></script>
     <script src="../js/transaction-api.js"></script>
     <script src="../js/transaction-render.js"></script>
     <script src="../js/account.js"></script>

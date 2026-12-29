@@ -149,40 +149,39 @@ def get_latest_settlement_snapshot(session: Session, workspace_id: int, user_id:
 
 	return latest_snapshot
 
-def compensate_settlement_item(session: Session, settlement_item_id: int, workspace_id: int , user_id: int):
-	# check that the user belongs to ws
-	# check that the settlement belongs to ws
-	workspace = get_workspace(session, workspace_id)
-	user_wsm = serv_usr.require_workspace_member(session, user_id, workspace_id)
-	settlement_item = get_settlement_item(session, settlement_item_id)
-	if settlement_item.settlement.workspace_id != workspace_id:
-		raise ValueError("Settlement item does not belong to this workspace.")
-	if settlement_item.compensated is True:
-		raise ValueError("Settlement item has already been compensated.")
-	try:
-		if (settlement_item.creditor_wsm == user_wsm or settlement_item.debtor_wsm == user_wsm or user_wsm.permission == Permission.ADMIN):
-			compensating_transaction = Transaction(
-				amount=settlement_item.amount, 
-				description=f"Compensating Settlement {settlement_item.settlement_id}",
-				currency=settlement_item.currency, 
-				transact_type=TransactionType.DIRECT_TRANSFER,
-				beneficiary_workspace_member=settlement_item.creditor_wsm_id,
-				source_workspace_member=settlement_item.debtor_wsm_id,
-				workspace_id=workspace.id,
-				beneficiary_acc=None,
-				source_acc=None,
-				created_at=datetime.now()
-			)
-			settlement_item.compensated = True
-			session.add(compensating_transaction)
-			session.flush()
-			settlement_item.transaction_id = compensating_transaction.id
-			session.commit()
-		else:
-			raise ValueError("User is must either be part of the settlement or be a workspace admin!")
-	except Exception:
-		session.rollback()
-		raise
+def compensate_settlement_item(session: Session, settlement_item_id: int, workspace_id: int, user_id: int):
+    workspace = get_workspace(session, workspace_id)
+    user_wsm = serv_usr.require_workspace_member(session, user_id, workspace_id)
+    settlement_item = get_settlement_item(session, settlement_item_id)
+    if settlement_item.settlement.workspace_id != workspace_id:
+        raise ValueError("Settlement item does not belong to this workspace.")
+    if settlement_item.compensated:
+        raise ValueError("Settlement item has already been compensated.")
+    if user_wsm.permission not in (Permission.WRITE, Permission.ADMIN):
+        raise ValueError("Write permission is required to compensate settlements.")
+    if settlement_item.creditor_wsm != user_wsm and settlement_item.debtor_wsm != user_wsm and user_wsm.permission != Permission.ADMIN:
+        raise ValueError("You must be part of the settlement or a workspace admin.")
+    try:
+        compensating_transaction = Transaction(
+            amount=settlement_item.amount,
+            description=f"Compensating Settlement {settlement_item.settlement_id}",
+            currency=settlement_item.currency,
+            transact_type=TransactionType.DIRECT_TRANSFER,
+            beneficiary_workspace_member=settlement_item.creditor_wsm_id,
+            source_workspace_member=settlement_item.debtor_wsm_id,
+            workspace_id=workspace.id,
+            beneficiary_acc=None,
+            source_acc=None,
+            created_at=datetime.now()
+        )
+        settlement_item.compensated = True
+        session.add(compensating_transaction)
+        session.flush()
+        settlement_item.transaction_id = compensating_transaction.id
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
 
 def get_settlement_item(session: Session, settlement_item_id: int) -> SettlementItem:
 	settlement_item = session.get(SettlementItem, settlement_item_id)

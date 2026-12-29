@@ -3,10 +3,12 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Family Finance</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
 </head>
 
 <body>
@@ -43,87 +45,6 @@
 
             </section>
 
-
-            <dialog
-                class="modal-dialog transaction-dialog"
-                id="new-transaction-form"
-                aria-labelledby="new-transaction-title"
-            >
-                <div class="modal-header">
-                    <div>
-                        <p class="modal-eyebrow">FINANCIAL ACTIVITY</p>
-                        <h2 id="new-transaction-title">New transaction</h2>
-                    </div>
-                    <button
-                        class="modal-close-button"
-                        type="button"
-                        id="close-new-transaction-button"
-                        aria-label="Close dialog"
-                    >×</button>
-                </div>
-                <div class="modal-body">
-
-                <div class="transaction-detail">
-
-                    <label for="new-transaction-workspace">
-                        Workspace
-                    </label>
-
-                    <select id="new-transaction-workspace">
-                        <option value="">
-                            Select workspace...
-                        </option>
-                    </select>
-
-                </div>
-
-
-                <div class="transaction-detail">
-
-                    <label for="new-transaction-type">
-                        Type
-                    </label>
-
-                    <select id="new-transaction-type">
-                        <option value="expense">
-                            Expense
-                        </option>
-
-                        <option value="direct_transfer">
-                            Direct transfer
-                        </option>
-
-                        <option value="shared_payment">
-                            Shared payment
-                        </option>
-                    </select>
-
-                </div>
-
-
-                <div id="new-transaction-fields"></div>
-
-
-                <p class="modal-form-error" id="transaction-form-error" role="alert" hidden></p>
-
-                </div>
-                <div class="modal-footer">
-                    <button
-                        class="button secondary"
-                        type="button"
-                        id="cancel-new-transaction-button"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        class="button primary"
-                        type="button"
-                        id="create-transaction-button"
-                    >
-                        Create transaction
-                    </button>
-                </div>
-            </dialog>
 
 
             <!-- Transactions -->

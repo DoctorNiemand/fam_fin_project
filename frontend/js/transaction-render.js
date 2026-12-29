@@ -227,22 +227,22 @@ async function openTransactionEditor(element, transaction) {
     details.innerHTML = `
         <div class="transaction-detail">
             <span>Type</span>
-            <span>${transaction.type}</span>
+            <span>${formatTransactionType(transaction)}</span>
         </div>
 
         <div class="transaction-detail">
             <span>Workspace</span>
-            <span>${transaction.workspace_name}</span>
+            <span>${escapeHtml(transaction.workspace_name)}</span>
         </div>
 
         <div class="transaction-detail">
             <span>Paid by</span>
-            <span>${transaction.paid_by.name}</span>
+            <span>${escapeHtml(transaction.paid_by.name)}</span>
         </div>
 
         <div class="transaction-detail">
             <span>Paid to</span>
-            <span>${transaction.paid_to.name}</span>
+            <span>${escapeHtml(transaction.paid_to.name)}</span>
         </div>
 
         <div class="transaction-detail">
@@ -295,7 +295,7 @@ async function openTransactionEditor(element, transaction) {
 
             <input
                 type="text"
-                value="${transaction.description ?? ""}"
+                value="${escapeHtml(transaction.description ?? "")}"
                 data-edit="description"
             >
         </div>
@@ -350,7 +350,7 @@ async function openTransactionEditor(element, transaction) {
                         ? "selected"
                         : ""}
                     >
-                        ${account.name} (${account.currency})
+                        ${escapeHtml(account.name)} (${account.currency})
                     </option>
                 `;
             });
@@ -389,7 +389,7 @@ async function openTransactionEditor(element, transaction) {
                         ? "selected"
                         : ""}
                     >
-                        ${account.name} (${account.currency})
+                        ${escapeHtml(account.name)} (${account.currency})
                     </option>
                 `;
             });
@@ -429,24 +429,27 @@ function createOperationElement(transactions) {
 
         <div class="transaction-main">
             <div class="transaction-description">
-                ${first.description ?? "—"}
+                ${escapeHtml(first.description || "—")}
             </div>
 
             <div class="transaction-meta">
                 ${formatTransactionDateTime(first.created_at)}
+                <span class="transaction-meta-mobile">
+                    · ${escapeHtml(first.workspace_name)} · ${formatTransactionType(first)} · ${escapeHtml(first.paid_by.name)}
+                </span>
             </div>
         </div>
 
         <div class="transaction-workspace">
-            ${first.workspace_name}
+            ${escapeHtml(first.workspace_name)}
         </div>
 
         <div class="transaction-type">
-            ${first.type}
+            ${formatTransactionType(first)}
         </div>
 
         <div class="transaction-paid-by">
-            ${first.paid_by.name}
+            ${escapeHtml(first.paid_by.name)}
         </div>
 
         <div class="transaction-amount">
@@ -469,7 +472,7 @@ function createOperationElement(transactions) {
 
                         <div class="transaction-detail">
                             <span>Paid to</span>
-                            <span>${transaction.paid_to.name}</span>
+                            <span>${escapeHtml(transaction.paid_to.name)}</span>
                         </div>
 
                         <div class="transaction-detail">
@@ -540,8 +543,6 @@ function createOperationElement(transactions) {
                     </button>
                 `
         }
-                    Delete operation
-                </button>
             </div>
 
         </div>
@@ -579,7 +580,7 @@ function createOperationElement(transactions) {
 
             try {
                 await deleteOperation(operationId);
-                await initializeTransactionPage();
+                await refreshCurrentPage();
             } catch (error) {
                 console.error(error);
 
@@ -597,7 +598,7 @@ function createOperationElement(transactions) {
 
             try {
                 await restoreOperation(operationId);
-                await initializeTransactionPage();
+                await refreshCurrentPage();
             } catch (error) {
                 console.error(error);
 
@@ -749,6 +750,18 @@ function formatTransactionDateTime(createdAt) {
     );
 }
 
+function formatTransactionType(transaction) {
+    // Expenses are stored as a transfer from a member to themselves.
+    if (transaction.type === "direct_transfer") {
+        return transaction.paid_by.user_id === transaction.paid_to.user_id
+            ? "Expense"
+            : "Transfer";
+    }
+
+    return { shared_payment: "Split", expense: "Expense" }[transaction.type]
+        ?? transaction.type;
+}
+
 function formatAmount(amount, currency) {
     return `${Number(amount).toFixed(2)} ${currency}`;
 }
@@ -786,7 +799,7 @@ async function handleTransactionAction(
     if (action === "delete") {
         const confirmed = await showConfirmationDialog({
             title: "Delete transaction?",
-            message: `“${transaction.name || `transaction_${transaction.id}`}” will be deleted. This action cannot be undone.`,
+            message: `“${transaction.description || `transaction_${transaction.id}`}” will be deleted. This action cannot be undone.`,
             confirmText: "Delete transaction"
         });
 
@@ -795,13 +808,13 @@ async function handleTransactionAction(
         }
 
         await deleteTransaction(transaction.id);
-        await initializeTransactionPage();
+        await refreshCurrentPage();
         return;
     }
 
     if (action === "restore") {
         await restoreTransaction(transaction.id);
-        await initializeTransactionPage();
+        await refreshCurrentPage();
         return;
     }
 
@@ -815,7 +828,7 @@ async function handleTransactionAction(
 
     if (action === "cancel-edit") {
         if (refreshPage) {
-            await initializeTransactionPage();
+            await refreshCurrentPage();
             return;
         }
 
@@ -869,32 +882,7 @@ async function handleTransactionAction(
             }
         );
 
-        if (refreshPage) {
-            await initializeTransactionPage();
-            return;
-        }
-
-        const context =
-            getTransactionContext();
-
-        const refreshedTransactions =
-            await fetchTransactions(context);
-
-        const updatedTransaction =
-            refreshedTransactions.find(
-                item => item.id === transaction.id
-            );
-
-        if (updatedTransaction) {
-            const refreshedElement =
-                createTransactionElement(
-                    updatedTransaction
-                );
-
-            element.replaceWith(
-                refreshedElement
-            );
-        }
+        await refreshCurrentPage();
     }
 }
 
@@ -923,24 +911,27 @@ function createTransactionElement(transaction) {
 
         <div class="transaction-main">
             <div class="transaction-description">
-                ${transaction.description ?? "—"}
+                ${escapeHtml(transaction.description || "—")}
             </div>
 
             <div class="transaction-meta">
                 ${formatTransactionDateTime(transaction.created_at)}
+                <span class="transaction-meta-mobile">
+                    · ${escapeHtml(transaction.workspace_name)} · ${formatTransactionType(transaction)} · ${escapeHtml(transaction.paid_by.name)}
+                </span>
             </div>
         </div>
 
         <div class="transaction-workspace">
-            ${transaction.workspace_name}
+            ${escapeHtml(transaction.workspace_name)}
         </div>
 
         <div class="transaction-type">
-            ${transaction.type}
+            ${formatTransactionType(transaction)}
         </div>
 
         <div class="transaction-paid-by">
-            ${transaction.paid_by.name}
+            ${escapeHtml(transaction.paid_by.name)}
         </div>
 
         <div class="transaction-amount ${getAmountClass(transaction)}">
@@ -958,29 +949,29 @@ function createTransactionElement(transaction) {
 
             <div class="transaction-detail">
                 <span>Type</span>
-                <span>${transaction.type}</span>
+                <span>${formatTransactionType(transaction)}</span>
             </div>
 
             <div class="transaction-detail">
                 <span>Workspace</span>
-                <span>${transaction.workspace_name}</span>
+                <span>${escapeHtml(transaction.workspace_name)}</span>
             </div>
 
             <div class="transaction-detail">
                 <span>Paid by</span>
-                <span>${transaction.paid_by.name}</span>
+                <span>${escapeHtml(transaction.paid_by.name)}</span>
             </div>
 
             <div class="transaction-detail">
                 <span>Paid to</span>
-                <span>${transaction.paid_to.name}</span>
+                <span>${escapeHtml(transaction.paid_to.name)}</span>
             </div>
 
             ${transaction.source_account
             ? `
                     <div class="transaction-detail">
                         <span>Source account</span>
-                        <span>${transaction.source_account.name}</span>
+                        <span>${escapeHtml(transaction.source_account.name)}</span>
                     </div>
                 `
             : ""
@@ -990,7 +981,7 @@ function createTransactionElement(transaction) {
             ? `
                     <div class="transaction-detail">
                         <span>Beneficiary account</span>
-                        <span>${transaction.beneficiary_account.name}</span>
+                        <span>${escapeHtml(transaction.beneficiary_account.name)}</span>
                     </div>
                 `
             : ""

@@ -235,7 +235,7 @@ async function loadGlobalDebts() {
 
             row.innerHTML = `
                 <div class="debt-member">
-                    ${debt.name}
+                    ${escapeHtml(debt.name)}
                 </div>
 
                 <div class="debt-values">
@@ -297,7 +297,7 @@ async function loadGlobalDebts() {
                 "debt-workspace";
 
             workspaceSection.innerHTML = `
-                <h3>${workspace.name}</h3>
+                <h3>${escapeHtml(workspace.name)}</h3>
                 <div class="debts-list"></div>
             `;
 
@@ -336,7 +336,7 @@ async function loadGlobalDebts() {
 
                 row.innerHTML = `
                     <div class="debt-member">
-                        ${debt.name}
+                        ${escapeHtml(debt.name)}
                     </div>
 
                     <div class="debt-values">
@@ -591,12 +591,12 @@ async function loadLatestSettlementSnapshot() {
                 <div class="settlement-route">
                     <div class="settlement-person">
                         <span class="settlement-role">PAYS</span>
-                        <strong>${item.debtor_name}</strong>
+                        <strong>${escapeHtml(item.debtor_name)}</strong>
                     </div>
                     <span class="settlement-arrow" aria-hidden="true">→</span>
                     <div class="settlement-person">
                         <span class="settlement-role">RECEIVES</span>
-                        <strong>${item.creditor_name}</strong>
+                        <strong>${escapeHtml(item.creditor_name)}</strong>
                     </div>
                 </div>
 

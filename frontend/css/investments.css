@@ -1,0 +1,199 @@
+/* Investments page and the dashboard summary */
+
+.portfolio-list,
+.portfolio-section {
+    max-width: 900px;
+}
+
+.portfolio,
+.portfolio-section {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.portfolio-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.portfolio-heading h2,
+.portfolio h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.portfolio h3 { margin-top: 26px; }
+
+.portfolio-total {
+    margin: 6px 0 14px;
+    font-size: clamp(30px, 9vw, 44px);
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.portfolio-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.portfolio-stats dt { color: #666; font-size: 12px; }
+.portfolio-stats dd { margin: 3px 0 0; font-size: 14px; font-weight: 600; }
+
+.portfolio .positive,
+.investment-summary-row .positive { color: #1f6d45; }
+.portfolio .negative,
+.investment-summary-row .negative { color: #a43b3b; }
+
+.chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 24px 0 10px;
+}
+
+.chart-choice {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 8px;
+    background: #eef0f3;
+}
+
+.chart-choice button {
+    min-height: 34px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #555d69;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chart-choice button[aria-pressed="true"] {
+    background: #fff;
+    color: #191919;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
+}
+
+.chart { position: relative; min-height: 230px; color: #666; font-size: 13px; }
+.chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.chart text { fill: #666; font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-grid { stroke: #e7e7e7; }
+.chart-baseline { stroke: #c2c2c2; }
+.chart-line { fill: none; stroke: #257de0; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-crosshair { stroke: #8b8b8b; }
+.chart-cursor circle { fill: #257de0; stroke: #fff; stroke-width: 2; }
+
+.chart-tooltip {
+    position: absolute;
+    top: 0;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+    transform: translateX(-50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.chart-tooltip strong,
+.chart-tooltip span { display: block; }
+.chart-tooltip strong { color: #191919; font-size: 14px; }
+.chart-tooltip span { font-size: 12px; }
+
+.chart-table summary,
+.portfolio-section summary {
+    min-height: 32px;
+    color: #444b55;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 32px;
+    cursor: pointer;
+}
+
+.chart-table table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart-table th,
+.chart-table td { padding: 7px 4px; border-bottom: 1px solid #eee; text-align: right; }
+.chart-table th { color: #666; font-weight: 600; }
+.chart-table th:first-child,
+.chart-table td:first-child { text-align: left; }
+
+.holdings { margin: 8px 0 0; padding: 0; list-style: none; }
+
+.holding {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.holding-main { min-width: 0; }
+.holding strong,
+.holding small { display: block; }
+.holding strong { font-size: 14px; }
+.holding small { margin-top: 2px; color: #666; font-size: 12px; overflow-wrap: anywhere; }
+.holding-values { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; }
+
+.portfolio-source { margin: 14px 0 0; color: #666; font-size: 12px; line-height: 2; }
+.portfolio-source a { color: #33639c; }
+
+.connect-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 480px;
+    margin: 12px 0 4px;
+}
+
+.connect-form .modal-field { width: 100%; }
+.connect-form input { max-width: 100%; }
+
+.investment-summary-list {
+    max-width: 1100px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.investment-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 14px;
+    color: inherit;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.investment-summary-row + .investment-summary-row { border-top: 1px solid #eee; }
+.investment-summary-values { text-align: right; }
+.investment-summary-values strong,
+.investment-summary-values small { display: block; }
+.investment-summary-values strong { font-size: 16px; }
+.investment-summary-values small { margin-top: 2px; }
+
+@media (max-width: 600px) {
+    .portfolio,
+    .portfolio-section { padding: 16px 14px; }
+
+    .portfolio-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .portfolio-stats div { display: flex; justify-content: space-between; gap: 12px; }
+    .portfolio-stats dd { margin: 0; }
+}

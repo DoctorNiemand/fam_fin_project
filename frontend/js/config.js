@@ -6,6 +6,14 @@ const API_BASE_URL = "http://192.168.2.103:8000";
 let CURRENT_USER_ID = null;
 let CURRENT_USER = null;
 
+// Names and descriptions are typed by users. Escape them wherever they are
+// inserted into an HTML string, including inside attributes.
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[character]));
+}
+
 const IS_LOGIN_PAGE = window.location.pathname.endsWith("/login.html");
 
 // Resolve the session once. Protected page scripts must await AUTH_READY

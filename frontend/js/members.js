@@ -45,11 +45,11 @@ async function loadWorkspaceMembers() {
                 row.innerHTML = `
                     <div class="member-info">
                         <span class="member-name">
-                            ${member.name}
+                            ${escapeHtml(member.name)}
                         </span>
 
                         <span class="permission-badge">
-                            ${member.permission}
+                            ${escapeHtml(member.permission)}
                         </span>
                     </div>
                 `;

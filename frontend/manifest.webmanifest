@@ -1,0 +1,13 @@
+{
+  "name": "Family Finance",
+  "short_name": "Family Finance",
+  "description": "Shared family finance management",
+  "start_url": "./html/index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f8",
+  "theme_color": "#ffffff",
+  "icons": [
+    {"src":"./icons/app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

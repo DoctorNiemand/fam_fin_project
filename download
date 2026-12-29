@@ -1,0 +1,7 @@
+backend/.session_secret
+# Local runtime data and secrets
+backend/.session_secret
+backend/finance.db
+finance.db
+__pycache__/
+*.py[cod]

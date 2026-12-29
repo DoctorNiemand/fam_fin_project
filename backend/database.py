@@ -9,9 +9,16 @@ from models.workspace import Workspace
 from models.workspace_member import WorkspaceMember
 from models.transaction import Transaction
 from models.settlement import Settlement, SettlementItem
+from models.imports import BankImport, BankRecord, InvestmentImport, InvestmentHolding
+from models.investments import InvestmentPortfolio
 from pathlib import Path
+import os
 
-DATABASE_PATH = Path(__file__).resolve().parent / "finance.db"
+# FAMILY_FINANCE_DB lets tests use a separate database.
+DATABASE_PATH = Path(
+    os.environ.get("FAMILY_FINANCE_DB")
+    or Path(__file__).resolve().parent / "finance.db"
+)
 
 engine = create_engine(
     f"sqlite:///{DATABASE_PATH.as_posix()}",
