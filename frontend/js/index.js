@@ -11,7 +11,7 @@ async function loadUserPosition() {
 	}
 
 	try {
-		const response = await fetch(
+		const response = await apiFetch(
 			`${API_BASE_URL}/users/${CURRENT_USER_ID}/debts`
 		);
 

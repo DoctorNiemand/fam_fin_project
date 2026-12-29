@@ -30,7 +30,7 @@ async function loadTransactionMembers(workspaceId) {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/members?user_id=${CURRENT_USER_ID}`
         );
 
@@ -170,7 +170,7 @@ async function loadTransactionAccounts(userId, selectId) {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/accounts/user/${userId}`
         );
 
@@ -830,7 +830,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 closeTransactionDialog();
 
-                await initializeTransactionPage();
+                const currentPage = window.location.pathname.split("/").pop();
+                if (currentPage === "workspace.html") {
+                    if (typeof loadWorkspaceDebts === "function") {
+                        await loadWorkspaceDebts();
+                    }
+                    if (typeof loadWorkspaceTransactions === "function") {
+                        await loadWorkspaceTransactions();
+                    }
+                } else if (typeof initializeTransactionPage === "function") {
+                    await initializeTransactionPage();
+                }
 
             } catch (error) {
                 console.error(error);

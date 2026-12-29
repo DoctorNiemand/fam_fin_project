@@ -19,7 +19,7 @@ async function loadWorkspaceMembers() {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/members?user_id=${CURRENT_USER_ID}`
         );
 

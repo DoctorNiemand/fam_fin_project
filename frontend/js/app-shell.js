@@ -146,17 +146,10 @@ function createAppShell() {
                     Family
                 </div>
 
-                <div class="topbar-user">
-
-                    <span id="current-user-name">
-                        User
-                    </span>
-
-                    <span class="user-arrow">
-                        ▾
-                    </span>
-
-                </div>
+                <a class="topbar-user" id="topbar-user-link" href="settings.html" aria-label="Open settings">
+                    <span id="current-user-name">User</span>
+                    <span class="user-arrow" aria-hidden="true">▾</span>
+                </a>
 
             </header>
 
@@ -265,7 +258,7 @@ async function loadCurrentUser() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/users/${CURRENT_USER_ID}`
         );
 
@@ -299,7 +292,7 @@ async function loadWorkspace() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}?user_id=${CURRENT_USER_ID}`
         );
 
@@ -345,7 +338,7 @@ function loadUserWorkspaces() {
             try {
 
                 const response =
-                    await fetch(
+                    await apiFetch(
                         `${API_BASE_URL}/users/${CURRENT_USER_ID}/workspaces`
                     );
 
@@ -434,7 +427,7 @@ function loadUserAccounts() {
 
         try {
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/accounts/user/${CURRENT_USER_ID}`
             );
 
@@ -474,6 +467,14 @@ function loadUserAccounts() {
 
                     accountList.appendChild(link);
                 });
+
+                const currentAccountId = new URLSearchParams(window.location.search).get("account_id");
+                if (window.location.pathname.endsWith("/account.html") && currentAccountId) {
+                    const activeAccountLink = accountList.querySelector(
+                        `a[href="account.html?account_id=${CSS.escape(currentAccountId)}"]`
+                    );
+                    activeAccountLink?.classList.add("active");
+                }
             }
 
             return accounts;
@@ -852,7 +853,7 @@ function setupAddWorkspace() {
         submitButton.disabled = true;
         submitButton.textContent = "Creating...";
         try {
-            const response = await fetch(`${API_BASE_URL}/workspaces/?user_id=${CURRENT_USER_ID}`, {
+            const response = await apiFetch(`${API_BASE_URL}/workspaces/?user_id=${CURRENT_USER_ID}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name, description })
@@ -900,7 +901,7 @@ function setupAddAccount() {
         submitButton.disabled = true;
         submitButton.textContent = "Creating...";
         try {
-            const response = await fetch(`${API_BASE_URL}/accounts/`, {
+            const response = await apiFetch(`${API_BASE_URL}/accounts/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ user_id: CURRENT_USER_ID, name, acc_type: accType, currency })

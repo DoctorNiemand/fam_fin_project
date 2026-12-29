@@ -17,9 +17,13 @@ import services.workspace_services as serv_ws
 import services.workspace_member_services as serv_wsm
 
 
+from api.auth_utils import get_current_user
+
+
 router = APIRouter(
     prefix="/workspaces",
-    tags=["workspaces"]
+    tags=["workspaces"],
+    dependencies=[Depends(get_current_user)]
 )
 
 
@@ -108,13 +112,13 @@ def settlement_to_response(settlement: Settlement):
 @router.get("/{workspace_id}/transactions", response_model=list[TransactionResponse])
 def get_workspace_transactions(
     workspace_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         serv_usr.require_workspace_member(
             db,
-            user_id,
+            current_user.id,
             workspace_id
         )
     except ValueError as e:
@@ -154,7 +158,7 @@ def get_workspace_transactions(
 @router.get("/{workspace_id}/members", response_model=list[WorkspaceMemberResponse])
 def get_workspace_members(
         workspace_id: int,
-        user_id: int, 
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
     try:
@@ -171,7 +175,7 @@ def get_workspace_members(
     try:
         serv_usr.require_workspace_member(
             db,
-            user_id,
+            current_user.id,
             workspace_id
         )
     except ValueError as e:
@@ -192,7 +196,7 @@ def get_workspace_members(
 def compensate_settlement_item(
     workspace_id: int,
     settlement_item_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
@@ -200,7 +204,7 @@ def compensate_settlement_item(
             db,
             settlement_item_id,
             workspace_id,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -213,7 +217,7 @@ def compensate_settlement_item(
 @router.get("/{workspace_id}/debts/simplified", response_model=SettlementResponse | None)
 def get_simplified_workspace_debts(
     workspace_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     recalculate: bool = False,
     db: Session = Depends(get_db)
 ):
@@ -221,7 +225,7 @@ def get_simplified_workspace_debts(
         settlement = serv_ws.get_latest_settlement_snapshot(
             db,
             workspace_id,
-            user_id,
+            current_user.id,
             recalculate
         )
     except ValueError as e:
@@ -238,13 +242,13 @@ def get_simplified_workspace_debts(
 @router.get("/{workspace_id}/debts", response_model=list[DebtResponse])
 def get_workspace_debts(
     workspace_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         serv_usr.require_workspace_member(
             db,
-            user_id,
+            current_user.id,
             workspace_id
         )
     except ValueError as e:
@@ -280,7 +284,7 @@ def get_workspace_debts(
     ]
 
 @router.get("/{workspace_id}", response_model=WorkspaceResponse)
-def get_workspace(workspace_id: int, user_id: int, db: Session = Depends(get_db)):
+def get_workspace(workspace_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         workspace = serv_ws.get_workspace(
             db,
@@ -294,7 +298,7 @@ def get_workspace(workspace_id: int, user_id: int, db: Session = Depends(get_db)
     try:
         serv_usr.require_workspace_member(
             db,
-            user_id,
+            current_user.id,
             workspace_id
         )
     except ValueError as e:
@@ -312,7 +316,7 @@ def get_workspace(workspace_id: int, user_id: int, db: Session = Depends(get_db)
 @router.post("/", response_model=WorkspaceResponse)
 def create_workspace(
         workspace_data: WorkspaceCreate,
-        user_id: int,
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
     try:
@@ -320,7 +324,7 @@ def create_workspace(
             db,
             workspace_data.name,
             workspace_data.description,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -338,7 +342,7 @@ def create_workspace(
 def add_workspace_member(
         workspace_id: int,
         member_data: MemberCreate,
-        user_id: int,
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
     try:
@@ -347,7 +351,7 @@ def add_workspace_member(
             workspace_id,
             member_data.user_id,
             member_data.permission,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -367,14 +371,14 @@ def add_workspace_member(
 def update_workspace(
     workspace_id: int,
     workspace_data: WorkspaceUpdate,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         workspace = serv_ws.update_workspace(
             db,
             workspace_id,
-            user_id,
+            current_user.id,
             workspace_data.name,
             workspace_data.description
         )
@@ -395,7 +399,7 @@ def update_workspace_member(
         workspace_id: int,
         member_user_id: int,
         member_data: MemberCreate,
-        user_id: int,
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
     try:
@@ -403,7 +407,7 @@ def update_workspace_member(
             db,
             workspace_id,
             member_user_id,
-            user_id,
+            current_user.id,
             member_data.permission
         )
     except ValueError as e:
@@ -424,7 +428,7 @@ def update_workspace_member(
 def remove_workspace_member(
         workspace_id: int,
         member_user_id: int,
-        user_id: int,
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
     try:
@@ -432,7 +436,7 @@ def remove_workspace_member(
             db,
             workspace_id,
             member_user_id,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -445,14 +449,14 @@ def remove_workspace_member(
 @router.delete("/{workspace_id}", response_model=MessageResponse)
 def delete_workspace(
     workspace_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         serv_ws.delete_workspace(
             db,
             workspace_id,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(

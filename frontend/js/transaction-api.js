@@ -36,7 +36,7 @@ async function fetchTransactions(context, includeDeleted = false) {
             throw new Error("Unknown transaction context");
     }
 
-    const response = await fetch(url);
+    const response = await apiFetch(url);
 
     if (!response.ok) {
         throw new Error(
@@ -49,7 +49,7 @@ async function fetchTransactions(context, includeDeleted = false) {
 
 
 async function deleteTransaction(transactionId) {
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/transactions/${transactionId}?user_id=${CURRENT_USER_ID}`,
         {
             method: "DELETE"
@@ -67,7 +67,7 @@ async function deleteTransaction(transactionId) {
 }
 
 async function restoreTransaction(transactionId) {
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/transactions/${transactionId}/restore`,
         {
             method: "POST",
@@ -91,7 +91,7 @@ async function restoreTransaction(transactionId) {
 }
 
 async function deleteOperation(operationId) {
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/transactions/operation/${operationId}?user_id=${CURRENT_USER_ID}`,
         {
             method: "DELETE"
@@ -107,7 +107,7 @@ async function deleteOperation(operationId) {
 }
 
 async function restoreOperation(operationId) {
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/transactions/operation/${operationId}/restore?user_id=${CURRENT_USER_ID}`,
         {
             method: "POST"
@@ -126,7 +126,7 @@ async function updateTransaction(
     transactionId,
     data
 ) {
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/transactions/${transactionId}`,
         {
             method: "PUT",
@@ -175,7 +175,7 @@ async function createTransaction(
             throw new Error("Unknown transaction type");
     }
 
-    const response = await fetch(
+    const response = await apiFetch(
         url,
         {
             method: "POST",

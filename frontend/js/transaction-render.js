@@ -330,7 +330,7 @@ async function openTransactionEditor(element, transaction) {
 
     if (sourceAccountSelect && transaction.paid_by?.user_id) {
         try {
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/accounts/user/${transaction.paid_by.user_id}`
             );
 
@@ -369,7 +369,7 @@ async function openTransactionEditor(element, transaction) {
         transaction.paid_to?.user_id
     ) {
         try {
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/accounts/user/${transaction.paid_to.user_id}`
             );
 

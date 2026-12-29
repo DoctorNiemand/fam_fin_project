@@ -210,61 +210,84 @@ def get_all_transactions_by_operation_id (session: Session, operation_id: int):
 	return session.scalars(query).all()
 
 
+def _require_transaction_permission(session: Session, trans: Transaction, user_id: int, action: str):
+	"""Enforce workspace-level transaction permissions for one transaction."""
+	wsm = serv_usr.get_workspace_member(session, user_id, trans.workspace_id)
+	if wsm is None:
+		raise ValueError("User is not a member of this workspace.")
+
+	if wsm.permission == Permission.ADMIN:
+		return wsm
+
+	if wsm.permission == Permission.WRITE and (
+		trans.benef_worksp_memb.user_id == user_id
+		or trans.sou_worksp_memb.user_id == user_id
+	):
+		return wsm
+
+	if action == "delete":
+		raise ValueError("This member cannot delete this transaction.")
+	if action == "restore":
+		raise ValueError("This member cannot restore this transaction.")
+	raise ValueError("This member cannot edit this transaction.")
+
+
 def delete(session: Session, transaction_id: int, user_id: int):
 	trans = get_transaction(session, transaction_id)
 	if trans.deleted_at is not None:
 		raise ValueError("Transaction is already deleted.")
 
-	wsm = serv_usr.get_workspace_member(session, user_id, trans.workspace_id)
-	if wsm is None:
-		raise ValueError("User is not a member of this workspace.")
-	if not ((
-		wsm.permission == Permission.WRITE
-		and
-		(trans.benef_worksp_memb.user_id ==
-		 user_id or trans.sou_worksp_memb.user_id == user_id)
-	)
-		or
-		wsm.permission == Permission.ADMIN
-	):
-		raise ValueError("This member cannot delete this transaction.")
-
+	wsm = _require_transaction_permission(session, trans, user_id, "delete")
 	trans.deleted_at = datetime.now()
 	trans.deleted_by = wsm.id
-
 	session.commit()
+
 
 def restore(session: Session, transaction_id: int, user_id: int):
 	trans = get_transaction(session, transaction_id)
-
 	if trans.deleted_at is None:
 		raise ValueError("Transaction is not deleted.")
 
-	wsm = serv_usr.get_workspace_member(
-		session,
-		user_id,
-		trans.workspace_id
-	)
-
-	if wsm is None:
-		raise ValueError("User is not a member of this workspace.")
-
-	if not (
-			(
-				wsm.permission == Permission.WRITE
-				and (
-					trans.benef_worksp_memb.user_id == user_id
-					or trans.sou_worksp_memb.user_id == user_id
-				)
-			)
-			or wsm.permission == Permission.ADMIN
-	):
-		raise ValueError("This member cannot restore this transaction.")
-
+	_require_transaction_permission(session, trans, user_id, "restore")
 	trans.deleted_at = None
 	trans.deleted_by = None
-
 	session.commit()
+
+
+def delete_operation(session: Session, operation_id: int, user_id: int):
+	"""Authorize the complete operation before changing any of its rows."""
+	transactions = get_all_transactions_by_operation_id(session, operation_id)
+	if not transactions:
+		raise ValueError("Transaction operation not found.")
+	for trans in transactions:
+		if trans.deleted_at is not None:
+			raise ValueError("Operation contains an already deleted transaction.")
+		_require_transaction_permission(session, trans, user_id, "delete")
+
+	now = datetime.now()
+	for trans in transactions:
+		wsm = serv_usr.get_workspace_member(session, user_id, trans.workspace_id)
+		trans.deleted_at = now
+		trans.deleted_by = wsm.id
+	session.commit()
+	return transactions
+
+
+def restore_operation(session: Session, operation_id: int, user_id: int):
+	"""Authorize the complete operation before restoring any of its rows."""
+	transactions = get_all_transactions_by_operation_id(session, operation_id)
+	if not transactions:
+		raise ValueError("Transaction operation not found.")
+	for trans in transactions:
+		if trans.deleted_at is None:
+			raise ValueError("Operation contains a transaction that is not deleted.")
+		_require_transaction_permission(session, trans, user_id, "restore")
+
+	for trans in transactions:
+		trans.deleted_at = None
+		trans.deleted_by = None
+	session.commit()
+	return transactions
 
 def update_transaction(
 	session: Session,
@@ -281,28 +304,7 @@ def update_transaction(
 	if trans.deleted_at is not None:
 		raise ValueError("Cannot edit a deleted transaction.")
 
-	wsm = serv_usr.get_workspace_member(
-		session,
-		user_id,
-		trans.workspace_id
-	)
-
-	usr = serv_usr.get_user(session, user_id)
-	if usr.role != Role.ADMIN:
-		if wsm is None:
-			raise ValueError("User is not a member of the transaction's workspace.")
-
-		if not (
-			(
-				wsm.permission == Permission.WRITE
-				and (
-					trans.benef_worksp_memb.user_id == user_id
-					or trans.sou_worksp_memb.user_id == user_id
-				)
-			)
-			or wsm.permission == Permission.ADMIN
-		):
-			raise ValueError("This member cannot edit this transaction.")
+	_require_transaction_permission(session, trans, user_id, "edit")
 
 	if amount <= 0:
 		raise ValueError("Transaction value must be greater than zero.")

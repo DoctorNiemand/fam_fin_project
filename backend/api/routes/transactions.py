@@ -8,16 +8,22 @@ from fastapi import Depends
 
 from models.transaction import Transaction, Currency, TransactionType
 from models.user import User
+from models.workspace_member import Permission
 
 import services.transaction_services as serv_tr
 import services.workspace_services as serv_ws
 import services.user_services as serv_usr
 import services.account_services as serv_acc
+import services.workspace_member_services as serv_wsm
+
+
+from api.auth_utils import get_current_user
 
 
 router = APIRouter(
 	prefix="/transactions",
-	tags=["transactions"]
+	tags=["transactions"],
+	dependencies=[Depends(get_current_user)]
 )
 
 
@@ -134,6 +140,28 @@ class TransactionUpdate(BaseModel):
 
 class MessageResponse(BaseModel):
 	message: str
+
+
+def require_workspace_writer(db: Session, current_user: User, workspace_id: int):
+	"""Require active workspace membership with WRITE or ADMIN permission."""
+	try:
+		member = serv_usr.require_workspace_member(db, current_user.id, workspace_id)
+	except ValueError as exc:
+		raise HTTPException(status_code=403, detail=str(exc))
+	if member.permission not in (Permission.WRITE, Permission.ADMIN):
+		raise HTTPException(status_code=403, detail="Write permission is required for this workspace.")
+	return member
+
+
+def require_payer_identity(db: Session, current_user: User, workspace_id: int, payer_member_id: int, requester_member):
+	"""Non-admin workspace members may only create transactions as themselves."""
+	try:
+		payer = serv_wsm.get_ws_member(db, workspace_id, payer_member_id)
+	except ValueError as exc:
+		raise HTTPException(status_code=400, detail=str(exc))
+	if requester_member.permission != Permission.ADMIN and payer.user_id != current_user.id:
+		raise HTTPException(status_code=403, detail="You can only create transactions as yourself.")
+	return payer
 
 
 @router.get("/user/{user_id}", response_model=list[TransactionResponse])
@@ -261,13 +289,14 @@ def get_account_transactions(
 def update_transaction(
 	transaction_id: int,
 	data: TransactionUpdate,
-	db: Session = Depends(get_db)
+	db: Session = Depends(get_db),
+	current_user: User = Depends(get_current_user)
 ):
 	try:
 		transaction = serv_tr.update_transaction(
 			session=db,
 			transaction_id=transaction_id,
-			user_id=data.user_id,
+			user_id=current_user.id,
 			amount=data.amount,
 			currency=data.currency,
 			description=data.description,
@@ -275,17 +304,16 @@ def update_transaction(
 			beneficiary_acc_id=data.beneficiary_acc_id
 		)
 	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
+		_raise_transaction_http_error(e)
 
 	return transaction_to_response(transaction)
 
 
 @router.post("/shared", response_model=list[TransactionResponse])
-def create_shared_payment(data: SharedPaymentCreate, db: Session = Depends(get_db)):
+def create_shared_payment(data: SharedPaymentCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
+	requester_member = require_workspace_writer(db, current_user, data.workspace_id)
+	require_payer_identity(db, current_user, data.workspace_id, data.payer_id, requester_member)
 	try:
 		transactions = serv_tr.shared_payment(
 			session=db,
@@ -309,8 +337,10 @@ def create_shared_payment(data: SharedPaymentCreate, db: Session = Depends(get_d
 	]
 
 @router.post("/transfer", response_model=TransactionResponse)
-def create_direct_transfer(data: DirectTransferCreate, db: Session = Depends(get_db)):
+def create_direct_transfer(data: DirectTransferCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
+	requester_member = require_workspace_writer(db, current_user, data.workspace_id)
+	require_payer_identity(db, current_user, data.workspace_id, data.payer_member_id, requester_member)
 	try:
 		transaction = serv_tr.direct_transfer(
 			session=db,
@@ -332,8 +362,10 @@ def create_direct_transfer(data: DirectTransferCreate, db: Session = Depends(get
 	return transaction_to_response(transaction)
 
 @router.post("/expense", response_model=TransactionResponse)
-def create_expense(data: ExpenseCreate, db: Session = Depends(get_db)):
+def create_expense(data: ExpenseCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
+	requester_member = require_workspace_writer(db, current_user, data.workspace_id)
+	require_payer_identity(db, current_user, data.workspace_id, data.member_id, requester_member)
 	try:
 		transaction = serv_tr.expense(
 			session=db,
@@ -354,123 +386,115 @@ def create_expense(data: ExpenseCreate, db: Session = Depends(get_db)):
 	return transaction_to_response(transaction)
 
 
-@router.delete("/{transaction_id}", response_model= MessageResponse)
+def _raise_transaction_http_error(exc: ValueError):
+	message = str(exc)
+	permission_phrases = (
+		"not a member of this workspace",
+		"cannot delete this transaction",
+		"cannot restore this transaction",
+		"cannot edit this transaction",
+	)
+	status_code = 403 if any(phrase in message.lower() for phrase in permission_phrases) else 400
+	raise HTTPException(status_code=status_code, detail=message)
+
+
+@router.delete("/{transaction_id}", response_model=MessageResponse)
 def delete_transaction(
 	transaction_id: int,
-	user_id: int,
-	db: Session = Depends(get_db)
+	db: Session = Depends(get_db),
+	current_user: User = Depends(get_current_user),
 ):
 	try:
 		serv_tr.delete(
 			session=db,
 			transaction_id=transaction_id,
-			user_id=user_id
+			user_id=current_user.id,
 		)
-	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
-
+	except ValueError as exc:
+		_raise_transaction_http_error(exc)
 	return {"message": "Transaction deleted"}
 
-@router.post("/{transaction_id}/restore", response_model= MessageResponse)
+
+@router.post("/{transaction_id}/restore", response_model=MessageResponse)
 def restore_transaction(
 	transaction_id: int,
 	data: TransactionRestore,
-	db: Session = Depends(get_db)
+	db: Session = Depends(get_db),
+	current_user: User = Depends(get_current_user),
 ):
 	try:
 		serv_tr.restore(
 			session=db,
 			transaction_id=transaction_id,
-			user_id=data.user_id
+			user_id=current_user.id,
 		)
-	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
-
+	except ValueError as exc:
+		_raise_transaction_http_error(exc)
 	return {"message": "Transaction restored"}
 
-@router.delete("/operation/{operation_id}", response_model= MessageResponse)
+
+@router.delete("/operation/{operation_id}", response_model=MessageResponse)
 def delete_operation(
 	operation_id: int,
-	user_id: int,
-	db: Session = Depends(get_db)
+	db: Session = Depends(get_db),
+	current_user: User = Depends(get_current_user),
 ):
 	try:
-		for trans in serv_tr.get_all_transactions_by_operation_id(db, operation_id):
-			serv_tr.delete(
-				session=db,
-				transaction_id=trans.id,
-				user_id=user_id
-			)
-	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
-
+		serv_tr.delete_operation(db, operation_id, current_user.id)
+	except ValueError as exc:
+		_raise_transaction_http_error(exc)
 	return {"message": "Operation deleted"}
 
-@router.post("/operation/{operation_id}/restore", response_model= MessageResponse)
+
+@router.post("/operation/{operation_id}/restore", response_model=MessageResponse)
 def restore_operation(
 	operation_id: int,
-	user_id: int,
-	db: Session = Depends(get_db)
+	db: Session = Depends(get_db),
+	current_user: User = Depends(get_current_user),
 ):
 	try:
-		for trans in serv_tr.get_all_transactions_by_operation_id(db, operation_id):
-			serv_tr.restore(
-				session=db,
-				transaction_id=trans.id,
-				user_id=user_id
-			)
-	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
-
+		serv_tr.restore_operation(db, operation_id, current_user.id)
+	except ValueError as exc:
+		_raise_transaction_http_error(exc)
 	return {"message": "Operation restored"}
 
-@router.post("/compensate", response_model= MessageResponse)
+@router.post("/compensate", response_model=MessageResponse)
 def compensate_debt(
     workspace_id: int,
-    user_id: int,
     other_member_id: int,
     amount: float,
     currency: Currency,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+	requester_member = require_workspace_writer(db, current_user, workspace_id)
 	try:
-		usr_member = serv_usr.require_workspace_member(db, user_id, workspace_id)
-		if amount < 0:
-			benef = usr_member.id
-			source = other_member_id
-		else:
-			benef = other_member_id
-			source = usr_member.id
-		comp_trans = Transaction(
-			amount=abs(amount), 
-			description= f"Compensating debt",
-			currency=currency, 
-			transact_type=TransactionType.DIRECT_TRANSFER,
-			beneficiary_workspace_member=benef,
-			source_workspace_member=source,
-			workspace_id=workspace_id,
-			created_at=datetime.now()
-			)
-		db.add(comp_trans)
-		db.flush()
-		comp_trans.operation_id = comp_trans.id
-		db.commit()
-	except ValueError as e:
-		raise HTTPException(
-			status_code=400,
-			detail=str(e)
-		)
-
+		other_member = serv_wsm.get_ws_member(db, workspace_id, other_member_id)
+	except ValueError as exc:
+		raise HTTPException(status_code=400, detail=str(exc))
+	if other_member.id == requester_member.id:
+		raise HTTPException(status_code=400, detail="Cannot compensate a debt with yourself.")
+	if amount == 0:
+		raise HTTPException(status_code=400, detail="Compensation amount cannot be zero.")
+	if amount < 0:
+		benef = requester_member.id
+		source = other_member.id
+	else:
+		benef = other_member.id
+		source = requester_member.id
+	comp_trans = Transaction(
+		amount=abs(amount),
+		description="Compensating debt",
+		currency=currency,
+		transact_type=TransactionType.DIRECT_TRANSFER,
+		beneficiary_workspace_member=benef,
+		source_workspace_member=source,
+		workspace_id=workspace_id,
+		created_at=datetime.now()
+	)
+	db.add(comp_trans)
+	db.flush()
+	comp_trans.operation_id = comp_trans.id
+	db.commit()
 	return {"message": "Transaction compensated"}
+

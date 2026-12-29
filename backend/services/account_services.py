@@ -20,6 +20,8 @@ def to_currency(value: str) -> Currency:
 
 def get_account_value (session: Session, account_id: int):
 	account = session.get(Account, account_id)
+	if account is None or not account.active:
+		raise ValueError("Account not found or inactive.")
 	val = 0
 	for tr in account.as_beneficiary:
 		val += tr.amount
@@ -116,9 +118,10 @@ def delete_account(session: Session, account_id: int, user_id: int, delete_relat
 	requester = serv_usr.get_user(session,user_id)
 	if requester is None:
 		raise ValueError("Cannot find the user")
-	if not (requester.role == Role.ADMIN or requester.id == account.owner.id):
+	# Global administrator status does not grant ownership of private accounts.
+	if requester.id != account.owner_id:
 		raise ValueError(
-			"Only admins or account owners can delete the account."
+			"Only the account owner can delete this account."
 		)
 
 	account.active = False

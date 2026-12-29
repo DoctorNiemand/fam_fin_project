@@ -187,13 +187,22 @@ input {
 }
 
 .topbar-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     color: #444;
     font-size: 14px;
+    text-decoration: none;
     cursor: pointer;
 }
 
+.topbar-user:hover {
+    color: #111;
+}
+
 .user-arrow {
-    margin-left: 5px;
+    color: #7b8490;
+    font-size: 11px;
 }
 
 
@@ -2320,4 +2329,46 @@ input {
     .debt-settlement-card .settlement-arrow {
         flex-basis: 18px;
     }
+}
+
+
+/* Small debts-page details: restrained status, consistent typography and route arrow. */
+.workspace-debt-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border: 1px solid #e1e5e9;
+    border-radius: 6px;
+    background: #fff;
+    color: #68717d;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.workspace-settlements-section h2 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.debt-settlement-card,
+.debt-settlement-card * {
+    font-family: inherit;
+}
+
+.debt-settlement-card .settlement-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 50%;
+    background: #f3f5f7;
+    color: #66717e;
+    font-size: 13px;
+    line-height: 1;
 }

@@ -6,15 +6,20 @@ from sqlalchemy.orm import Session
 from fastapi import Depends
 
 from models.account import AccountType
+from models.user import User
 from shared.currency import Currency
 
 import services.account_services as serv_acc
 import services.user_services as serv_usr
 
 
+from api.auth_utils import get_current_user
+
+
 router = APIRouter(
     prefix="/accounts",
-    tags=["accounts"]
+    tags=["accounts"],
+    dependencies=[Depends(get_current_user)]
 )
 
 class AccountCreate(BaseModel):
@@ -40,12 +45,12 @@ class MessageResponse(BaseModel):
 
 
 @router.post("/", response_model=AccountResponse)
-def create_account(data: AccountCreate, db: Session = Depends(get_db)):
+def create_account(data: AccountCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
     try:
         account = serv_acc.create_account(
             session=db,
-            user_id=data.user_id,
+            user_id=current_user.id,
             name=data.name,
             acc_type=data.acc_type,
             currency=data.currency
@@ -67,12 +72,12 @@ def create_account(data: AccountCreate, db: Session = Depends(get_db)):
 
 	        
 @router.get("/user/{user_id}", response_model=list[AccountResponse])
-def get_user_accounts(user_id: int, db: Session = Depends(get_db)):
+def get_user_accounts(user_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
 
     try:
         accounts = serv_usr.get_accounts(
             db,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -95,14 +100,14 @@ def get_user_accounts(user_id: int, db: Session = Depends(get_db)):
 @router.get("/{account_id}", response_model=AccountResponse)
 def get_account(
     account_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         account = serv_usr.get_account(
             db,
             account_id,
-            user_id
+            current_user.id
         )
     except ValueError as e:
         raise HTTPException(
@@ -122,14 +127,14 @@ def get_account(
 @router.get("/{account_id}/value")
 def get_account_value(
     account_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         serv_usr.get_account(
             db,
             account_id,
-            user_id
+            current_user.id
         )
 
         value = serv_acc.get_account_value(
@@ -151,14 +156,14 @@ def get_account_value(
 def update_account(
     account_id: int,
     data: AccountUpdate,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
         account = serv_acc.update_account(
             db,
             account_id,
-            user_id,
+            current_user.id,
             data.name,
             data.acc_type
         )
@@ -180,7 +185,7 @@ def update_account(
 @router.delete("/{account_id}",response_model=MessageResponse)
 def delete_account(
     account_id: int,
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     delete_related_transactions: bool = False,
     db: Session = Depends(get_db)
 ):
@@ -188,7 +193,7 @@ def delete_account(
         serv_acc.delete_account(
             db,
             account_id,
-            user_id,
+            current_user.id,
             delete_related_transactions
         )
     except ValueError as e:

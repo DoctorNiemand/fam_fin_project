@@ -29,7 +29,7 @@ async function loadAccount() {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/accounts/${accountId}?user_id=${CURRENT_USER_ID}`
         );
 
@@ -69,7 +69,7 @@ async function loadAccount() {
             "account-details-currency"
         ).textContent = account.currency;
 
-        const ownerResponse = await fetch(
+        const ownerResponse = await apiFetch(
             `${API_BASE_URL}/users/${account.owner_id}`
         );
 
@@ -102,7 +102,7 @@ async function loadAccountValue(
 ) {
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/accounts/${accountId}/value?user_id=${CURRENT_USER_ID}`
         );
 
@@ -279,7 +279,7 @@ function setupDeleteAccount() {
         }
 
         try {
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/accounts/${accountId}?user_id=${CURRENT_USER_ID}`,
                 {
                     method: "DELETE"

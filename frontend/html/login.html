@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f7f8">
+    <title>Login — Family Finance</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/mobile.css">
+    <link rel="stylesheet" href="../css/auth.css">
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <div class="auth-brand">Family Finance</div>
+        <h1>Welcome back</h1>
+        <p class="auth-subtitle">Sign in to access your family finances.</p>
+
+        <form id="login-form">
+            <label for="login">Login</label>
+            <input id="login" name="login" type="text" autocomplete="username" required maxlength="100" autofocus>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+
+            <p id="login-error" class="auth-error" role="alert" hidden></p>
+            <button id="login-submit" class="button primary auth-submit" type="submit">Sign in</button>
+        </form>
+    </main>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/login.js"></script>
+</body>
+</html>

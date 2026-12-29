@@ -15,7 +15,7 @@ async function loadUserPosition() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/users/${CURRENT_USER_ID}/debts`
         );
 
@@ -84,7 +84,7 @@ async function loadWorkspaceDebts() {
     if (!workspaceId) return;
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/debts?user_id=${CURRENT_USER_ID}`
         );
         if (!response.ok) {
@@ -171,7 +171,7 @@ async function loadGlobalDebts() {
 
     try {
 
-        const workspaceResponse = await fetch(
+        const workspaceResponse = await apiFetch(
             `${API_BASE_URL}/users/${CURRENT_USER_ID}/workspaces`
         );
 
@@ -184,7 +184,7 @@ async function loadGlobalDebts() {
         const workspaces =
             await workspaceResponse.json();
 
-        const personResponse = await fetch(
+        const personResponse = await apiFetch(
             `${API_BASE_URL}/users/${CURRENT_USER_ID}/cumulative_pair_debts`
         );
 
@@ -264,7 +264,7 @@ async function loadGlobalDebts() {
 
         for (const workspace of workspaces) {
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/users/${CURRENT_USER_ID}/workspace_pair_debts?workspace_id=${workspace.id}`
             );
 
@@ -388,7 +388,7 @@ async function loadGlobalDebts() {
                     }
 
                     try {
-                        const response = await fetch(
+                        const response = await apiFetch(
                             `${API_BASE_URL}/transactions/compensate` +
                             `?workspace_id=${workspace.id}` +
                             `&user_id=${CURRENT_USER_ID}` +
@@ -475,7 +475,7 @@ async function setupPage() {
         if (pageTitle) {
 
             try {
-                const response = await fetch(
+                const response = await apiFetch(
                     `${API_BASE_URL}/workspaces/${workspaceId}?user_id=${CURRENT_USER_ID}`
                 );
 
@@ -544,7 +544,7 @@ async function loadLatestSettlementSnapshot() {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/debts/simplified?user_id=${CURRENT_USER_ID}`
         );
 
@@ -656,7 +656,7 @@ document.addEventListener("click", async (event) => {
     button.disabled = true;
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
 
             `${API_BASE_URL}/workspaces/${workspaceId}/debts/simplified/items/${settlementItemId}/compensate?user_id=${CURRENT_USER_ID}`,
             {
@@ -692,7 +692,7 @@ async function recalculateDebts() {
         button.innerHTML = '<span aria-hidden="true">↻</span> Recalculating…';
     }
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/debts/simplified?user_id=${CURRENT_USER_ID}&recalculate=true`
         );
 

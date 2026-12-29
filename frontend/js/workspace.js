@@ -22,7 +22,7 @@ async function loadWorkspaceDebts() {
 
     try {
 
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_BASE_URL}/workspaces/${workspaceId}/debts?user_id=${CURRENT_USER_ID}`
         );
 
@@ -165,10 +165,9 @@ function setupTransactionActions() {
             `transactions.html?workspace_id=${workspaceId}`;
     });
 
-    newTransactionButton.addEventListener("click", () => {
-        window.location.href =
-            `transactions.html?workspace_id=${workspaceId}&new_transaction=true`;
-    });
+    // The shared transaction form handles this button and opens the dialog
+    // on top of the current workspace page. Do not navigate away.
+
 }
 
 function setupDeleteWorkspace() {
@@ -196,7 +195,7 @@ function setupDeleteWorkspace() {
         }
 
         try {
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/workspaces/${workspaceId}?user_id=${CURRENT_USER_ID}`,
                 {
                     method: "DELETE"

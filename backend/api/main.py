@@ -1,12 +1,31 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+from pathlib import Path
+import secrets
 
-from api.routes import users, workspaces, transactions, accounts
+from api.routes import users, workspaces, transactions, accounts, auth
 
 
 app = FastAPI(
     title="Family Finance API",
     version="0.1.0"
+)
+
+# Keep a stable signing key across restarts. This file must remain private and
+# should never be committed to source control.
+_secret_file = Path(__file__).resolve().parents[1] / ".session_secret"
+if not _secret_file.exists():
+    _secret_file.write_text(secrets.token_urlsafe(48), encoding="utf-8")
+_session_secret = _secret_file.read_text(encoding="utf-8").strip()
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=_session_secret,
+    session_cookie="family_finance_session",
+    max_age=60 * 60 * 24 * 14,
+    same_site="lax",
+    https_only=False,  # Local LAN testing uses HTTP; enable HTTPS-only in production.
 )
 
 app.add_middleware(
@@ -21,6 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(workspaces.router)
 app.include_router(transactions.router)
